@@ -1,0 +1,10 @@
+{
+  "name": "SMART EDU CLASS",
+  "short_name": "SMART EDU",
+  "description": "Platform belajar SMART EDU CLASS",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f7fc",
+  "theme_color": "#7c3aed",
+  "icons": []
+}
