@@ -4,6 +4,6 @@
   JANGAN PERNAH memasukkan service_role key ke file ini.
 */
 window.SMART_EDU_CONFIG = {
-  SUPABASE_URL: "TEMPEL_PROJECT_URL_DI_SINI",
-  SUPABASE_ANON_KEY: "TEMPEL_ANON_PUBLIC_KEY_DI_SINI"
+  SUPABASE_URL: "nirlvtxjzymiahmjclrh",
+  SUPABASE_ANON_KEY: "sb_publishable_uyJBIMkaLnR5HcbIS_qyqg_CC81oL2j"
 };
