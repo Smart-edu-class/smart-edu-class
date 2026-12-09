@@ -1,8 +1,4 @@
-/*
-  ISI DUA NILAI INI DARI SUPABASE:
-  Project Settings → API → Project URL dan anon/public key.
-  JANGAN PERNAH memasukkan service_role key ke file ini.
-*/
+/* Jangan masukkan service_role key ke file frontend. */
 window.SMART_EDU_CONFIG = {
   SUPABASE_URL: "https://nirlvtxjzymiahmjclrh.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_uyJBIMkaLnR5HcbIS_qyqg_CC81oL2j"
