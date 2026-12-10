@@ -260,5 +260,3 @@ async function init(){
  sb.auth.onAuthStateChange((_e,session)=>{if(session&&!me)setTimeout(()=>loadProfile(session),0);if(!session){me=null;$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");}});
 }
 document.addEventListener("DOMContentLoaded",init);
-if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-})();
