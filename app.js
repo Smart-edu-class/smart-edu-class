@@ -34,8 +34,8 @@ async function myClassIds(){
 }
 async function classChoices(){const ids=await myClassIds();if(!ids.length)return[];const cs=await query(sb.from("classes").select("id,class_name,education_level,grade_level").in("id",ids).order("class_name"));return cs.map(c=>({...c,label:`${c.class_name} (${c.education_level} ${c.grade_level||""})`}));}
 function nav(){
-  const navIcons={dashboard:"⌂",accounts:"♙",classes:"▦",subjects:"▤",schedule:"▦",attendance:"✓",grades:"▥",payments:"Rp",membership:"✦",announcements:"♢",myclasses:"▣",assessments:"✎",materials:"▤",progress:"↗",tasks:"✓",report:"▤",profile:"♙"};
-  $("navigation").innerHTML=(menus[me.role]||[]).map(([k,n])=>`<button class="nav-item ${page===k?"active":""}" data-page="${k}"><span aria-hidden="true">${navIcons[k]||"•"}</span>${esc(n)}</button>`).join("");
+ const navIcons={dashboard:"⌂",accounts:"♙",classes:"▦",subjects:"▤",schedule:"▣",attendance:"✓",grades:"▥",payments:"＄",membership:"✦",announcements:"◉",myclasses:"▦",assessments:"✎",materials:"▤",progress:"▥",tasks:"☑",report:"▧",profile:"♙"};
+ $("navigation").innerHTML=(menus[me.role]||[]).map(([k,n])=>`<button class="nav-item ${page===k?"active":""}" data-page="${k}"><span>${navIcons[k]||"•"}</span>${esc(n)}</button>`).join("");
  $("navigation").querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{page=b.dataset.page;$("sidebar").classList.remove("open");render();}));
 }
 async function listSubjects(target){
@@ -177,18 +177,53 @@ async function reportPage(c){
  c.innerHTML=table(["Periode","Jenis nilai","Nilai","Catatan"],grades.map(x=>`<tr>${td(pmap.get(x.period_id)||"Belum ditentukan")}${td(x.grade_type)}${td(x.score)}${td(x.feedback)}</tr>`));
 }
 async function profilePage(c){const s=me.role==="siswa"?await studentRow():null;c.innerHTML=panel("Profil saya","Informasi akun yang terdaftar.",`<p><b>Nama:</b> ${esc(me.full_name)}</p><p><b>Email:</b> ${esc(me.email)}</p><p><b>Peran:</b> ${esc(roleName[me.role])}</p>${s?`<p><b>Tingkat:</b> ${esc(s.grade_level||"-")}</p><p><b>Sekolah:</b> ${esc(s.school_name||"-")}</p>`:""}`);}
+async function dashboardPage(c){
+ const ids=await myClassIds();
+ const safe=async(q)=>{try{return await query(q);}catch(_){return[];}};
+ const count=xs=>xs.length;
+ let cards=[],recent=[],ann=[];
+ if(me.role==="siswa"){
+  const s=await studentRow();
+  const [m,a,g]=await Promise.all([
+   ids.length?safe(sb.from("materials").select("id,title,created_at").in("class_id",ids).order("created_at",{ascending:false}).limit(5)):[],
+   ids.length?safe(sb.from("assessments").select("id,title,created_at,due_at").in("class_id",ids).order("created_at",{ascending:false}).limit(5)):[],
+   s?safe(sb.from("grades").select("score,created_at,feedback").eq("student_id",s.id).order("created_at",{ascending:false}).limit(100)):[]
+  ]);
+  const avg=g.length?(g.reduce((n,x)=>n+Number(x.score||0),0)/g.length).toFixed(1):"—";
+  cards=[ ["Total Materi",count(m),"Materi di kelasmu","📘","stat-blue"], ["Ujian & Tugas",count(a),"Kegiatan belajar tersedia","☑","stat-green"], ["Rata-rata Nilai",avg,g.length?"Dari nilai yang tercatat":"Belum ada nilai","🏆","stat-purple"], ["Kelas Diikuti",ids.length,"Kelas aktif","▦","stat-cyan"] ];
+  recent=[...a.map(x=>({title:x.title,sub:"Ujian / tugas",date:x.created_at,icon:"📝",tone:"blue"})),...m.map(x=>({title:x.title,sub:"Materi belajar",date:x.created_at,icon:"📚",tone:"purple"}))].sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,3);
+ }else if(me.role==="guru"){
+  const [m,a,st]=await Promise.all([
+   ids.length?safe(sb.from("materials").select("id,title,created_at").in("class_id",ids).order("created_at",{ascending:false}).limit(5)):[],
+   ids.length?safe(sb.from("assessments").select("id,title,created_at").in("class_id",ids).order("created_at",{ascending:false}).limit(5)):[],
+   safe(sb.from("students").select("id,grade_level").limit(500))
+  ]);
+  cards=[["Kelas Saya",ids.length,"Kelas yang diampu","🏫","stat-blue"],["Materi Dibagikan",m.length,"Materi terbaru","📘","stat-green"],["Ujian & Tugas",a.length,"Kegiatan dibuat","📝","stat-purple"],["Data Siswa",st.length,"Siswa terdaftar","👥","stat-cyan"]];
+  recent=[...a.map(x=>({title:x.title,sub:"Ujian / tugas",date:x.created_at,icon:"📝",tone:"blue"})),...m.map(x=>({title:x.title,sub:"Materi dibagikan",date:x.created_at,icon:"📚",tone:"purple"}))].sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,3);
+ }else{
+  const [cl,st,ts,an]=await Promise.all([
+   safe(sb.from("classes").select("id,class_name").limit(500)),safe(sb.from("students").select("id").limit(1000)),safe(sb.from("teachers").select("id").limit(500)),safe(sb.from("announcements").select("title,content,published_at,status").eq("status","published").order("published_at",{ascending:false}).limit(3))
+  ]);
+  ann=an;
+  cards=[["Total Kelas",cl.length,"Kelas terdaftar","🏫","stat-blue"],["Total Siswa",st.length,"Data siswa","👥","stat-green"],["Total Guru",ts.length,"Pengajar terdaftar","👩‍🏫","stat-purple"],["Pengumuman",an.length,"Pengumuman terbaru","📢","stat-cyan"]];
+  recent=an.map(x=>({title:x.title,sub:"Pengumuman",date:x.published_at,icon:"📢",tone:"pink"}));
+ }
+ const who=esc((me.full_name||me.email||"Teman").split(" ")[0]);
+ const heroTitle=me.role==="siswa"?`Selamat Datang, ${who}!`:me.role==="guru"?`Selamat Mengajar, ${who}!`:`Selamat Datang, ${who}!`;
+ const heroSub=me.role==="siswa"?"Terus belajar dan raih prestasi terbaikmu di SMART EDU CLASS ✨":me.role==="guru"?"Terus dampingi dan inspirasi perjalanan belajar siswa ✨":"Kelola kegiatan belajar SMART EDU CLASS dengan mudah ✨";
+ const activity=recent.length?recent.map(x=>`<div class="activity-row"><div class="activity-icon ${x.tone}">${x.icon}</div><div class="activity-copy"><strong>${esc(x.title||"Aktivitas")}</strong><small>${esc(x.sub)}${x.date?" · "+esc(new Date(x.date).toLocaleDateString("id-ID")):""}</small></div><span class="activity-state">Tersedia</span></div>`).join(""):`<div class="activity-empty">Aktivitas terbaru akan muncul di sini setelah ada data.</div>`;
+ const announcement=ann.length?ann.map(x=>`<div class="announcement-row"><span class="announcement-icon">▦</span><div><strong>${esc(x.title)}</strong><small>${esc(x.content||"")}</small></div></div>`).join(""):`<div class="activity-empty">Belum ada pengumuman terbaru.</div>`;
+ c.innerHTML=`<section class="dashboard-hero"><div class="hero-copy"><span class="hero-kicker">RUANG BELAJAR DIGITAL</span><h2>${heroTitle}</h2><p>${heroSub}</p></div><div class="hero-art" aria-hidden="true"><div class="sun-orbit"></div><div class="school-building"><span>◷</span><i></i><b></b></div><div class="student-figure"><div class="student-hair">●</div><div class="student-face">☺</div><div class="student-body">🎒</div></div><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span></div></section>
+ <section class="stats-grid">${cards.map(x=>`<article class="stat-card ${x[4]}"><div class="stat-symbol">${x[3]}</div><div class="stat-info"><span>${x[0]}</span><strong>${x[1]}</strong><small>${x[2]}</small></div><span class="stat-arrow">➜</span></article>`).join("")}</section>
+ <section class="dashboard-panel activity-panel"><div class="dash-panel-head"><h2><span>◷</span> Aktivitas Terbaru</h2><span class="panel-link">SMART EDU CLASS</span></div>${activity}</section>
+ <section class="achievement-banner"><div class="trophy-art">🏆</div><div><strong>${me.role==="siswa"?"Kamu Hebat!":me.role==="guru"?"Guru Inspiratif!":"Terus Berkembang!"}</strong><p>${me.role==="siswa"?"Terus pertahankan semangat belajarmu!":"Terus bangun lingkungan belajar yang menyenangkan!"}</p></div><span class="banner-star">✦</span></section>
+ <section class="dashboard-panel announcement-panel"><div class="dash-panel-head"><h2><span>📢</span> Pengumuman</h2><span class="panel-link">Informasi terbaru</span></div>${announcement}</section>`;
+}
 async function render(){
-  nav();$("appView").classList.toggle("dashboard-active",page==="dashboard");$("pageTitle").textContent=labels[page]||"Dashboard";$("welcomeText").textContent=`${page==="dashboard"?"Selamat datang":"Bagian "+(labels[page]||"")} · ${me.full_name||me.email}`;
+ nav();document.querySelector(".welcome").classList.toggle("dashboard-hidden",page==="dashboard");$("pageTitle").textContent=labels[page]||"Dashboard";$("welcomeText").textContent=`${page==="dashboard"?"Selamat datang":"Bagian "+(labels[page]||"")} · ${me.full_name||me.email}`;
  const c=$("pageContent");c.innerHTML=empty("Memuat data","Mohon tunggu...");
  try{
-   if(page==="dashboard"){
-    const ids=await myClassIds(),available=(menus[me.role]||[]).filter(([k])=>k!=="dashboard"),shortcuts=available.slice(0,4);
-    const firstName=String(me.full_name||me.email||"Pengguna").trim().split(/\s+/)[0];
-    c.innerHTML=`<section class="dashboard-hero"><div class="hero-copy"><span class="hero-kicker">RUANG BELAJAR DIGITAL</span><h2>Halo, ${esc(firstName)}! <span>✦</span></h2><p>Siap belajar, bertumbuh, dan meraih prestasi hari ini?</p><div class="hero-pill">✦ Semangat belajar bersama SMART EDU CLASS</div></div><div class="hero-art" aria-hidden="true"><div class="hero-sun"></div><div class="hero-book">📚</div><div class="hero-student">🧑‍🎓</div><div class="hero-star star-one">✦</div><div class="hero-star star-two">✧</div></div></section>
-    <div class="stats-grid dashboard-stats"><article class="stat-card blue"><div class="stat-icon">▣</div><span>Kelas terhubung</span><strong>${ids.length}</strong><small>Kelas yang dapat diakses</small></article><article class="stat-card green"><div class="stat-icon">✓</div><span>Menu tersedia</span><strong>${available.length}</strong><small>Sesuai peran akun</small></article><article class="stat-card magenta"><div class="stat-icon">✦</div><span>Peran akun</span><strong>${esc(roleName[me.role])}</strong><small>SMART EDU CLASS</small></article><article class="stat-card cyan"><div class="stat-icon">●</div><span>Status akun</span><strong>Aktif</strong><small>Berhasil masuk</small></article></div>
-    <div class="dashboard-lower"><section class="panel dashboard-panel"><div class="dash-heading"><div><span class="section-kicker">MULAI DARI SINI</span><h3>Akses cepat</h3></div><span class="heading-spark">✦</span></div><div class="quick-grid">${shortcuts.map(([k,n],i)=>`<button type="button" class="quick-link quick-${i+1}" data-dashboard-page="${k}"><span class="quick-icon">${({schedule:"▦",attendance:"✓",materials:"▤",assessments:"✎",tasks:"✓",grades:"▥",profile:"♙",classes:"▣",myclasses:"▣",accounts:"♙",subjects:"▤",payments:"Rp",membership:"✦",announcements:"♢",progress:"↗",report:"▤"})[k]||"✦"}</span><span>${esc(n)}</span><b>→</b></button>`).join("")}</div></section><section class="achievement-card"><div class="achievement-art" aria-hidden="true">🏆</div><div><span>LANGKAH KECIL, PRESTASI BESAR</span><h3>Kamu hebat!</h3><p>Terus konsisten belajar dan berkembang setiap hari.</p></div></section></div>`;
-    c.querySelectorAll("[data-dashboard-page]").forEach(b=>b.addEventListener("click",()=>{page=b.dataset.dashboardPage;render();}));
-   }
+  if(page==="dashboard"){await dashboardPage(c);}
   else if(page==="accounts"&&me.role==="admin")await accountsPage(c);
   else if(page==="subjects"&&me.role==="admin")await subjectsPage(c);
   else if(page==="classes"&&me.role==="admin")await classesPage(c);
@@ -210,7 +245,7 @@ async function render(){
 async function loadProfile(session){
  const r=await sb.from("profiles").select("id,full_name,email,role").eq("id",session.user.id).single();
  if(r.error||!r.data||!menus[r.data.role]){await sb.auth.signOut();$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");msg($("loginMessage"),"Profil akun tidak ditemukan atau perannya belum sesuai. Hubungi Admin.","error");return;}
- me=r.data;$("profileName").textContent=me.full_name||me.email;$("profileRole").textContent=roleName[me.role];$("avatarInitial").textContent=(me.full_name||"S").trim().charAt(0).toUpperCase();$("roleEyebrow").textContent=roleName[me.role].toUpperCase();page="dashboard";$("loginView").classList.add("hidden");$("appView").classList.remove("hidden");await render();
+ me=r.data;$("topProfileName").textContent=me.full_name||me.email;$("topProfileRole").textContent=roleName[me.role];$("topAvatar").textContent=(me.full_name||"S").trim().charAt(0).toUpperCase();$("profileName").textContent=me.full_name||me.email;$("profileRole").textContent=roleName[me.role];$("avatarInitial").textContent=(me.full_name||"S").trim().charAt(0).toUpperCase();$("roleEyebrow").textContent=roleName[me.role].toUpperCase();page="dashboard";$("loginView").classList.add("hidden");$("appView").classList.remove("hidden");await render();
 }
 async function init(){
  if(!ready||!window.supabase?.createClient){msg($("loginMessage"),"Konfigurasi Supabase belum tersedia. Periksa config.js.","error");return;}
