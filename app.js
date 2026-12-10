@@ -97,7 +97,33 @@ async function assessmentsPage(c){
  const cs=await classChoices(),adminOrTeacher=["admin","guru"].includes(me.role);
  c.innerHTML=(adminOrTeacher?panel("Buat ujian / tugas","Buat kegiatan belajar untuk kelas yang dipilih.",formShell("assessmentForm",selectField("Kelas","class_id",cs)+formField("Judul","title")+selectField("Jenis","assessment_type",[{id:"quiz",label:"Kuis"},{id:"daily_task",label:"Tugas Harian"},{id:"exam",label:"Ujian"},{id:"tryout",label:"Tryout"}])+'<div class="wide"><label>Petunjuk / deskripsi</label><textarea name="description" rows="4"></textarea></div>'+formField("Mulai (opsional)","start_at","datetime-local",false)+formField("Batas waktu (opsional)","due_at","datetime-local",false)+formField("Durasi menit (opsional)","duration_minutes","number",false,'min="1"'))):"")+'<div id="assessmentList"></div>';
  if(adminOrTeacher)$("assessmentForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);try{const r=await sb.from("assessments").insert({class_id:val(d,"class_id"),title:val(d,"title"),description:val(d,"description")||null,assessment_type:val(d,"assessment_type"),created_by:me.id,start_at:val(d,"start_at")?new Date(val(d,"start_at")).toISOString():null,due_at:val(d,"due_at")?new Date(val(d,"due_at")).toISOString():null,duration_minutes:val(d,"duration_minutes")?Number(val(d,"duration_minutes")):null,status:"published"});if(r.error)throw r.error;form.reset();msg($("assessmentFormMsg"),"Ujian/tugas berhasil dibuat.","success");await assessmentList();}catch(x){msg($("assessmentFormMsg"),errText(x),"error");}});
- async function assessmentList(){const ids=await myClassIds();if(!ids.length){$("assessmentList").innerHTML=empty("Belum ada kelas");return;}const xs=await query(sb.from("assessments").select("id,title,description,assessment_type,start_at,due_at,status,class_id").in("class_id",ids).order("created_at",{ascending:false}));const my=me.role==="siswa"?await studentRow():null;const subs=my?await query(sb.from("assessment_submissions").select("assessment_id,status,score,feedback").eq("student_id",my.id)):[];const sm=new Map(subs.map(x=>[x.assessment_id,x]));$("assessmentList").innerHTML=xs.length?xs.map(x=>{const sub=sm.get(x.id);return `<article class="panel" style="padding:17px;margin:12px 0"><h3>${esc(x.title)}</h3><p class="muted">${esc(x.assessment_type)} · ${esc(x.description||"")}</p><p class="tiny">Mulai: ${esc(x.start_at||"-")} | Batas: ${esc(x.due_at||"-")}</p>${me.role==="siswa"?`<p>Status pengerjaan: <b>${esc(sub?.status||"Belum dikirim")}</b></p>${!sub?`<button class="primary" data-submit-assessment="${esc(x.id)}">Tandai selesai & kirim</button>`:""}${sub?.score!=null?`<p>Nilai: ${esc(sub.score)} ${esc(sub.feedback||"")}</p>`:""}`:""}</article>`}).join(""):empty("Belum ada ujian atau tugas");$("assessmentList").querySelectorAll("[data-submit-assessment]").forEach(b=>b.addEventListener("click",async()=>{try{const r=await sb.from("assessment_submissions").insert({assessment_id:b.dataset.submitAssessment,student_id:my.id,status:"submitted",submitted_at:new Date().toISOString()});if(r.error)throw r.error;toast("Pengiriman tercatat");await assessmentList();}catch(x){toast(errText(x));}}));}
+ async function assessmentList(){const ids=await myClassIds();if(!ids.length){$("assessmentList").innerHTML=empty("Belum ada kelas");return;}const xs=await query(sb.from("assessments").select("id,title,description,assessment_type,start_at,due_at,status,class_id").in("class_id",ids).order("created_at",{ascending:false}));const my=me.role==="siswa"?await studentRow():null;const subs=my?await query(sb.from("assessment_submissions").select("assessment_id,status,score,feedback").eq("student_id",my.id)):[];const sm=new Map(subs.map(x=>[x.assessment_id,x]));$("assessmentList").innerHTML=xs.length?xs.map(x=>{const sub=sm.get(x.id);return `<article class="panel" style="padding:17px;margin:12px 0"><h3>${esc(x.title)}</h3><p class="muted">${esc(x.assessment_type)} · ${esc(x.description||"")}</p><p class="tiny">Mulai: ${esc(x.start_at||"-")} | Batas: ${esc(x.due_at||"-")}</p>${me.role==="siswa"?`<p>Status pengerjaan: <b>${esc(sub?.status||"Belum dikirim")}</b></p>${!sub?`<button class="primary" data-submit-assessment="${esc(x.id)}">Tandai selesai & kirim</button>`:""}${sub?.score!=null?`<p>Nilai: ${esc(sub.score)} ${esc(sub.feedback||"")}</p>`:""}`:""}</article>`}).join(""):empty("Belum ada ujian atau tugas");$("assessmentList").querySelectorAll("[data-submit-assessment]").forEach(b=>b.addEventListener("click",async()=>{
+    b.disabled=true;
+    try{
+      if(!my)throw new Error("Data siswa tidak ditemukan. Silakan keluar lalu masuk kembali.");
+      const inserted=await sb.from("assessment_submissions").insert({
+        assessment_id:b.dataset.submitAssessment,
+        student_id:my.id,
+        status:"in_progress",
+        score:null,
+        feedback:null
+      }).select("id").single();
+      if(inserted.error)throw inserted.error;
+      if(!inserted.data?.id)throw new Error("Data pengiriman belum berhasil dibuat.");
+      const updated=await sb.from("assessment_submissions").update({
+        status:"submitted",
+        submitted_at:new Date().toISOString()
+      }).eq("id",inserted.data.id).eq("student_id",my.id)
+        .select("id").maybeSingle();
+      if(updated.error)throw updated.error;
+      if(!updated.data)throw new Error("Data tersimpan, tetapi status belum berhasil diperbarui. Muat ulang dan periksa daftar tugas.");
+      toast("Tugas berhasil dikirim");
+      await assessmentList();
+    }catch(x){
+      b.disabled=false;
+      toast(errText(x));
+    }
+  }));}
  await assessmentList();
 }
 async function progressPage(c){
