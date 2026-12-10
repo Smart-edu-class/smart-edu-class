@@ -150,8 +150,34 @@ async function progressPage(c){
 async function announcementsPage(c){
  const admin=me.role==="admin";
  c.innerHTML=(admin?panel("Buat pengumuman","Pengumuman dapat ditujukan ke semua pengguna atau role tertentu.",formShell("announcementForm",formField("Judul","title")+selectField("Ditujukan kepada","target_role",["all","guru","siswa"].map(x=>({id:x,label:x==="all"?"Semua":x==="guru"?"Guru":"Siswa"})))+'<div class="wide"><label>Isi pengumuman</label><textarea name="content" rows="4" required></textarea></div>')):"")+'<div id="announcementList"></div>';
- if(admin)$("announcementForm").addEventListener("submit",async e=>{e.preventDefault();const d=new FormData(e.currentTarget);try{const r=await sb.from("announcements").insert({title:val(d,"title"),content:val(d,"content"),created_by:me.id,target_role:val(d,"target_role"),status:"published",published_at:new Date().toISOString()});if(r.error)throw r.error;e.currentTarget.reset();msg($("announcementFormMsg"),"Pengumuman diterbitkan.","success");await list();}catch(x){msg($("announcementFormMsg"),errText(x),"error");}});
- async function list(){let q=sb.from("announcements").select("title,content,target_role,published_at,status").eq("status","published").order("published_at",{ascending:false});// Hak akses target_role disaring oleh kebijakan RLS Supabase.const xs=await query(q);$("announcementList").innerHTML=xs.length?xs.map(x=>`<article class="panel" style="padding:17px;margin:12px 0"><h3>${esc(x.title)}</h3><p>${esc(x.content)}</p><small class="muted">${esc(x.published_at||"")}</small></article>`).join(""):empty("Belum ada pengumuman");}
+ if(admin)$("announcementForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget;
+  const formMsg=$("announcementFormMsg");
+  const d=new FormData(form);
+  try{
+   const r=await sb.from("announcements").insert({
+    title:val(d,"title"),
+    content:val(d,"content"),
+    created_by:me.id,
+    target_role:val(d,"target_role"),
+    status:"published",
+    published_at:new Date().toISOString()
+   });
+   if(r.error)throw r.error;
+  }catch(x){
+   msg(formMsg,errText(x),"error");
+   return;
+  }
+  if(form&&typeof form.reset==="function")form.reset();
+  msg(formMsg,"Pengumuman berhasil diterbitkan.","success");
+  try{
+   await list();
+  }catch(x){
+   msg(formMsg,"Pengumuman berhasil disimpan, tetapi daftar belum dapat diperbarui. Silakan muat ulang halaman. "+errText(x),"error");
+  }
+ });
+ async function list(){let q=sb.from("announcements").select("title,content,target_role,published_at,status").eq("status","published").order("published_at",{ascending:false});if(me.role!=="admin")q=q.in("target_role",["all",me.role]);const xs=await query(q);$("announcementList").innerHTML=xs.length?xs.map(x=>`<article class="panel" style="padding:17px;margin:12px 0"><h3>${esc(x.title)}</h3><p>${esc(x.content)}</p><small class="muted">${esc(x.published_at||"")}</small></article>`).join(""):empty("Belum ada pengumuman");}
  await list();
 }
 async function paymentsPage(c){
@@ -208,15 +234,12 @@ async function dashboardPage(c){
   cards=[["Total Kelas",cl.length,"Kelas terdaftar","🏫","stat-blue"],["Total Siswa",st.length,"Data siswa","👥","stat-green"],["Total Guru",ts.length,"Pengajar terdaftar","👩‍🏫","stat-purple"],["Pengumuman",an.length,"Pengumuman terbaru","📢","stat-cyan"]];
   recent=an.map(x=>({title:x.title,sub:"Pengumuman",date:x.published_at,icon:"📢",tone:"pink"}));
  }
- if(me.role!=="admin"){
-  ann=await safe(sb.from("announcements").select("title,content,published_at,status").eq("status","published").order("published_at",{ascending:false}).limit(3));
- }
  const who=esc((me.full_name||me.email||"Teman").split(" ")[0]);
  const heroTitle=me.role==="siswa"?`Selamat Datang, ${who}!`:me.role==="guru"?`Selamat Mengajar, ${who}!`:`Selamat Datang, ${who}!`;
  const heroSub=me.role==="siswa"?"Terus belajar dan raih prestasi terbaikmu di SMART EDU CLASS ✨":me.role==="guru"?"Terus dampingi dan inspirasi perjalanan belajar siswa ✨":"Kelola kegiatan belajar SMART EDU CLASS dengan mudah ✨";
  const activity=recent.length?recent.map(x=>`<div class="activity-row"><div class="activity-icon ${x.tone}">${x.icon}</div><div class="activity-copy"><strong>${esc(x.title||"Aktivitas")}</strong><small>${esc(x.sub)}${x.date?" · "+esc(new Date(x.date).toLocaleDateString("id-ID")):""}</small></div><span class="activity-state">Tersedia</span></div>`).join(""):`<div class="activity-empty">Aktivitas terbaru akan muncul di sini setelah ada data.</div>`;
  const announcement=ann.length?ann.map(x=>`<div class="announcement-row"><span class="announcement-icon">▦</span><div><strong>${esc(x.title)}</strong><small>${esc(x.content||"")}</small></div></div>`).join(""):`<div class="activity-empty">Belum ada pengumuman terbaru.</div>`;
- c.innerHTML=`<section class="dashboard-hero"><div class="hero-copy"><span class="hero-kicker">RUANG BELAJAR DIGITAL</span><h2>${heroTitle}</h2><p>${heroSub}</p></div><div class="hero-art newyear-art" aria-hidden="true"><div class="ny-glow"></div><div class="ny-firework ny-firework-one">✦</div><div class="ny-firework ny-firework-two">✧</div><div class="ny-stars">✦　·　✧　·　✦</div><div class="ny-year">2027</div><div class="ny-caption">NEW YEAR · NEW BEGINNINGS</div><div class="ny-horizon"></div></div></section>
+ c.innerHTML=`<section class="dashboard-hero"><div class="hero-copy"><span class="hero-kicker">RUANG BELAJAR DIGITAL</span><h2>${heroTitle}</h2><p>${heroSub}</p></div><div class="hero-art" aria-hidden="true"><div class="sun-orbit"></div><div class="school-building"><span>◷</span><i></i><b></b></div><div class="student-figure"><div class="student-hair">●</div><div class="student-face">☺</div><div class="student-body">🎒</div></div><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span></div></section>
  <section class="stats-grid">${cards.map(x=>`<article class="stat-card ${x[4]}"><div class="stat-symbol">${x[3]}</div><div class="stat-info"><span>${x[0]}</span><strong>${x[1]}</strong><small>${x[2]}</small></div><span class="stat-arrow">➜</span></article>`).join("")}</section>
  <section class="dashboard-panel activity-panel"><div class="dash-panel-head"><h2><span>◷</span> Aktivitas Terbaru</h2><span class="panel-link">SMART EDU CLASS</span></div>${activity}</section>
  <section class="achievement-banner"><div class="trophy-art">🏆</div><div><strong>${me.role==="siswa"?"Kamu Hebat!":me.role==="guru"?"Guru Inspiratif!":"Terus Berkembang!"}</strong><p>${me.role==="siswa"?"Terus pertahankan semangat belajarmu!":"Terus bangun lingkungan belajar yang menyenangkan!"}</p></div><span class="banner-star">✦</span></section>
@@ -260,3 +283,5 @@ async function init(){
  sb.auth.onAuthStateChange((_e,session)=>{if(session&&!me)setTimeout(()=>loadProfile(session),0);if(!session){me=null;$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");}});
 }
 document.addEventListener("DOMContentLoaded",init);
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+})();
