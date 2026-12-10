@@ -90,7 +90,26 @@ async function gradesPage(c){
  const students=await query(sb.from("students").select("id,profile_id,grade_level"));const profiles=students.length?await query(sb.from("profiles").select("id,full_name").in("id",students.map(x=>x.profile_id))):[];const pm=new Map(profiles.map(x=>[x.id,x.full_name]));
  const gradeTypes=[{id:"daily",label:"Nilai harian"},{id:"assignment",label:"Tugas"},{id:"exam",label:"Ujian"},{id:"midterm",label:"UTS"},{id:"final",label:"UAS"}];
  c.innerHTML=panel("Input nilai","Pilih jenis nilai yang sesuai. Nama kegiatan dapat ditulis pada kolom catatan.",formShell("gradeForm",selectField("Siswa","student_id",students.map(x=>({id:x.id,label:pm.get(x.profile_id)||"Siswa"})))+selectField("Kelas","class_id",cs)+selectField("Mata pelajaran","subject_id",ss.map(x=>({id:x.id,label:x.subject_name})),false)+selectField("Jenis nilai","grade_type",gradeTypes)+formField("Nilai","score","number",true,'min="0" max="100" step="0.01"')+formField("Catatan / nama kuis","feedback","text",false)))+'<div id="gradeList"></div>';
- $("gradeForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);try{const r=await sb.from("grades").insert({student_id:val(d,"student_id"),class_id:val(d,"class_id"),subject_id:val(d,"subject_id")||null,grade_type:val(d,"grade_type"),score:Number(val(d,"score")),feedback:val(d,"feedback")||null,created_by:me.id});if(r.error)throw r.error;form.reset();msg($("gradeFormMsg"),"Nilai tersimpan.","success");await gradeList();}catch(x){msg($("gradeFormMsg"),errText(x),"error");}});
+ $("gradeForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget;
+  const formMsg=$("gradeFormMsg");
+  const d=new FormData(form);
+  try{
+   const r=await sb.from("grades").insert({student_id:val(d,"student_id"),class_id:val(d,"class_id"),subject_id:val(d,"subject_id")||null,grade_type:val(d,"grade_type"),score:Number(val(d,"score")),feedback:val(d,"feedback")||null,created_by:me.id});
+   if(r.error)throw r.error;
+  }catch(x){
+   msg(formMsg,errText(x),"error");
+   return;
+  }
+  if(form&&typeof form.reset==="function")form.reset();
+  msg(formMsg,"Nilai berhasil disimpan.","success");
+  try{
+   await gradeList();
+  }catch(x){
+   msg(formMsg,"Nilai berhasil disimpan, tetapi daftar belum dapat diperbarui. Silakan muat ulang halaman. "+errText(x),"error");
+  }
+ });
  async function gradeList(){const ids=await myClassIds();if(!ids.length){$("gradeList").innerHTML=empty("Belum ada kelas");return;}const xs=await query(sb.from("grades").select("id,student_id,grade_type,score,feedback,created_at").in("class_id",ids).order("created_at",{ascending:false}));const sm=new Map(students.map(x=>[x.id,pm.get(x.profile_id)])),labels={daily:"Nilai harian",assignment:"Tugas",exam:"Ujian",midterm:"UTS",final:"UAS"};$("gradeList").innerHTML=table(["Siswa","Jenis","Nilai","Catatan","Aksi"],xs.map(x=>`<tr>${td(sm.get(x.student_id))}${td(labels[x.grade_type]||x.grade_type)}${td(x.score)}${td(x.feedback)}<td><button type="button" style="background:#dc2626;color:#fff;border:0;border-radius:8px;padding:8px 12px" data-del-grade="${esc(x.id)}">Hapus</button></td></tr>`));$("gradeList").querySelectorAll("[data-del-grade]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Hapus nilai ini?"))return;b.disabled=true;try{const r=await sb.from("grades").delete().eq("id",b.dataset.delGrade);if(r.error)throw r.error;toast("Nilai dihapus");await gradeList();}catch(x){b.disabled=false;toast(errText(x));}}));}
  await gradeList();
 }
