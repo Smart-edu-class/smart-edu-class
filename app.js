@@ -150,7 +150,33 @@ async function progressPage(c){
 async function announcementsPage(c){
  const admin=me.role==="admin";
  c.innerHTML=(admin?panel("Buat pengumuman","Pengumuman dapat ditujukan ke semua pengguna atau role tertentu.",formShell("announcementForm",formField("Judul","title")+selectField("Ditujukan kepada","target_role",["all","guru","siswa"].map(x=>({id:x,label:x==="all"?"Semua":x==="guru"?"Guru":"Siswa"})))+'<div class="wide"><label>Isi pengumuman</label><textarea name="content" rows="4" required></textarea></div>')):"")+'<div id="announcementList"></div>';
- if(admin)$("announcementForm").addEventListener("submit",async e=>{e.preventDefault();const d=new FormData(e.currentTarget);try{const r=await sb.from("announcements").insert({title:val(d,"title"),content:val(d,"content"),created_by:me.id,target_role:val(d,"target_role"),status:"published",published_at:new Date().toISOString()});if(r.error)throw r.error;e.currentTarget.reset();msg($("announcementFormMsg"),"Pengumuman diterbitkan.","success");await list();}catch(x){msg($("announcementFormMsg"),errText(x),"error");}});
+ if(admin)$("announcementForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget;
+  const formMsg=$("announcementFormMsg");
+  const d=new FormData(form);
+  try{
+   const r=await sb.from("announcements").insert({
+    title:val(d,"title"),
+    content:val(d,"content"),
+    created_by:me.id,
+    target_role:val(d,"target_role"),
+    status:"published",
+    published_at:new Date().toISOString()
+   });
+   if(r.error)throw r.error;
+  }catch(x){
+   msg(formMsg,errText(x),"error");
+   return;
+  }
+  if(form&&typeof form.reset==="function")form.reset();
+  msg(formMsg,"Pengumuman berhasil diterbitkan.","success");
+  try{
+   await list();
+  }catch(x){
+   msg(formMsg,"Pengumuman berhasil disimpan, tetapi daftar belum dapat diperbarui. Silakan muat ulang halaman. "+errText(x),"error");
+  }
+ });
  async function list(){let q=sb.from("announcements").select("title,content,target_role,published_at,status").eq("status","published").order("published_at",{ascending:false});if(me.role!=="admin")q=q.in("target_role",["all",me.role]);const xs=await query(q);$("announcementList").innerHTML=xs.length?xs.map(x=>`<article class="panel" style="padding:17px;margin:12px 0"><h3>${esc(x.title)}</h3><p>${esc(x.content)}</p><small class="muted">${esc(x.published_at||"")}</small></article>`).join(""):empty("Belum ada pengumuman");}
  await list();
 }
