@@ -34,7 +34,8 @@ async function myClassIds(){
 }
 async function classChoices(){const ids=await myClassIds();if(!ids.length)return[];const cs=await query(sb.from("classes").select("id,class_name,education_level,grade_level").in("id",ids).order("class_name"));return cs.map(c=>({...c,label:`${c.class_name} (${c.education_level} ${c.grade_level||""})`}));}
 function nav(){
- $("navigation").innerHTML=(menus[me.role]||[]).map(([k,n])=>`<button class="nav-item ${page===k?"active":""}" data-page="${k}"><span>•</span>${esc(n)}</button>`).join("");
+  const navIcons={dashboard:"⌂",accounts:"♙",classes:"▦",subjects:"▤",schedule:"▦",attendance:"✓",grades:"▥",payments:"Rp",membership:"✦",announcements:"♢",myclasses:"▣",assessments:"✎",materials:"▤",progress:"↗",tasks:"✓",report:"▤",profile:"♙"};
+  $("navigation").innerHTML=(menus[me.role]||[]).map(([k,n])=>`<button class="nav-item ${page===k?"active":""}" data-page="${k}"><span aria-hidden="true">${navIcons[k]||"•"}</span>${esc(n)}</button>`).join("");
  $("navigation").querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{page=b.dataset.page;$("sidebar").classList.remove("open");render();}));
 }
 async function listSubjects(target){
@@ -177,10 +178,17 @@ async function reportPage(c){
 }
 async function profilePage(c){const s=me.role==="siswa"?await studentRow():null;c.innerHTML=panel("Profil saya","Informasi akun yang terdaftar.",`<p><b>Nama:</b> ${esc(me.full_name)}</p><p><b>Email:</b> ${esc(me.email)}</p><p><b>Peran:</b> ${esc(roleName[me.role])}</p>${s?`<p><b>Tingkat:</b> ${esc(s.grade_level||"-")}</p><p><b>Sekolah:</b> ${esc(s.school_name||"-")}</p>`:""}`);}
 async function render(){
- nav();$("pageTitle").textContent=labels[page]||"Dashboard";$("welcomeText").textContent=`${page==="dashboard"?"Selamat datang":"Bagian "+(labels[page]||"")} · ${me.full_name||me.email}`;
+  nav();$("appView").classList.toggle("dashboard-active",page==="dashboard");$("pageTitle").textContent=labels[page]||"Dashboard";$("welcomeText").textContent=`${page==="dashboard"?"Selamat datang":"Bagian "+(labels[page]||"")} · ${me.full_name||me.email}`;
  const c=$("pageContent");c.innerHTML=empty("Memuat data","Mohon tunggu...");
  try{
-  if(page==="dashboard"){const ids=await myClassIds();c.innerHTML=`<div class="stats-grid"><article class="stat-card purple"><span>Peran akun</span><strong>${esc(roleName[me.role])}</strong><small>SMART EDU CLASS</small></article><article class="stat-card blue"><span>Kelas terhubung</span><strong>${ids.length}</strong><small>Kelas yang dapat diakses</small></article></div>${empty("Ruang belajar siap","Menu di samping menampilkan data sesuai peran akun.")}`;}
+   if(page==="dashboard"){
+    const ids=await myClassIds(),available=(menus[me.role]||[]).filter(([k])=>k!=="dashboard"),shortcuts=available.slice(0,4);
+    const firstName=String(me.full_name||me.email||"Pengguna").trim().split(/\s+/)[0];
+    c.innerHTML=`<section class="dashboard-hero"><div class="hero-copy"><span class="hero-kicker">RUANG BELAJAR DIGITAL</span><h2>Halo, ${esc(firstName)}! <span>✦</span></h2><p>Siap belajar, bertumbuh, dan meraih prestasi hari ini?</p><div class="hero-pill">✦ Semangat belajar bersama SMART EDU CLASS</div></div><div class="hero-art" aria-hidden="true"><div class="hero-sun"></div><div class="hero-book">📚</div><div class="hero-student">🧑‍🎓</div><div class="hero-star star-one">✦</div><div class="hero-star star-two">✧</div></div></section>
+    <div class="stats-grid dashboard-stats"><article class="stat-card blue"><div class="stat-icon">▣</div><span>Kelas terhubung</span><strong>${ids.length}</strong><small>Kelas yang dapat diakses</small></article><article class="stat-card green"><div class="stat-icon">✓</div><span>Menu tersedia</span><strong>${available.length}</strong><small>Sesuai peran akun</small></article><article class="stat-card magenta"><div class="stat-icon">✦</div><span>Peran akun</span><strong>${esc(roleName[me.role])}</strong><small>SMART EDU CLASS</small></article><article class="stat-card cyan"><div class="stat-icon">●</div><span>Status akun</span><strong>Aktif</strong><small>Berhasil masuk</small></article></div>
+    <div class="dashboard-lower"><section class="panel dashboard-panel"><div class="dash-heading"><div><span class="section-kicker">MULAI DARI SINI</span><h3>Akses cepat</h3></div><span class="heading-spark">✦</span></div><div class="quick-grid">${shortcuts.map(([k,n],i)=>`<button type="button" class="quick-link quick-${i+1}" data-dashboard-page="${k}"><span class="quick-icon">${({schedule:"▦",attendance:"✓",materials:"▤",assessments:"✎",tasks:"✓",grades:"▥",profile:"♙",classes:"▣",myclasses:"▣",accounts:"♙",subjects:"▤",payments:"Rp",membership:"✦",announcements:"♢",progress:"↗",report:"▤"})[k]||"✦"}</span><span>${esc(n)}</span><b>→</b></button>`).join("")}</div></section><section class="achievement-card"><div class="achievement-art" aria-hidden="true">🏆</div><div><span>LANGKAH KECIL, PRESTASI BESAR</span><h3>Kamu hebat!</h3><p>Terus konsisten belajar dan berkembang setiap hari.</p></div></section></div>`;
+    c.querySelectorAll("[data-dashboard-page]").forEach(b=>b.addEventListener("click",()=>{page=b.dataset.dashboardPage;render();}));
+   }
   else if(page==="accounts"&&me.role==="admin")await accountsPage(c);
   else if(page==="subjects"&&me.role==="admin")await subjectsPage(c);
   else if(page==="classes"&&me.role==="admin")await classesPage(c);
