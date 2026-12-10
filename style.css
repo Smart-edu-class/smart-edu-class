@@ -15,4 +15,17 @@
 .hero-copy{position:relative;z-index:2;max-width:58%}.hero-kicker{display:inline-block;color:#f6d98b;font-size:10px;font-weight:800;letter-spacing:1.8px;margin-bottom:12px}.hero-copy h2{font-size:clamp(22px,3vw,32px);line-height:1.2;margin:0 0 9px;color:#fff}.hero-copy p{font-size:13px;line-height:1.6;color:#d6e4ff;margin:0;max-width:480px}
 .newyear-art{position:relative;flex:0 0 38%;height:160px;min-width:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#ffe5a1}.ny-glow{position:absolute;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#e9b95b36 0%,#e9b95b08 52%,transparent 70%);top:-15px;right:15%}.ny-firework{position:absolute;font-size:42px;color:#ffdc8c;text-shadow:0 0 16px #ffd36b99;animation:none}.ny-firework-one{top:5px;right:18%}.ny-firework-two{top:24px;left:17%;font-size:32px;color:#b9d7ff}.ny-stars{position:absolute;top:12px;left:8%;right:8%;text-align:center;color:#dceaff;letter-spacing:6px;font-size:14px}.ny-year{position:relative;z-index:1;font-size:clamp(48px,7vw,76px);font-weight:900;line-height:1;letter-spacing:3px;color:#ffe4a2;text-shadow:0 5px 20px #050d2766}.ny-caption{position:relative;z-index:1;margin-top:8px;font-size:8px;font-weight:800;letter-spacing:2px;color:#d9e7ff}.ny-horizon{position:absolute;bottom:-35px;left:5%;right:5%;height:75px;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#7899c733,#0a183d88);border-top:1px solid #d8e6ff55}
 @media(max-width:650px){.dashboard-hero{min-height:180px;padding:22px 19px;gap:4px}.hero-copy{max-width:62%}.hero-copy h2{font-size:21px}.hero-copy p{font-size:11px}.newyear-art{flex-basis:38%;min-width:105px;height:130px}.ny-year{font-size:43px;letter-spacing:1px}.ny-caption{font-size:6px;letter-spacing:1px;text-align:center}.ny-firework-one{right:8%;font-size:30px}.ny-firework-two{left:2%;font-size:23px}}
+/* Perbaikan lapisan ilustrasi Tahun Baru 2027 saja */
+.dashboard-hero{position:relative;isolation:isolate;}
+.hero-copy{position:relative;z-index:1;min-width:0;}
+.newyear-art{position:relative;z-index:2;flex-shrink:0;min-width:0;overflow:visible;}
+.ny-glow,.ny-firework,.ny-stars,.ny-horizon{pointer-events:none;}
+.ny-horizon{z-index:0;}
+.ny-year,.ny-caption{position:relative;z-index:2;}
+@media(max-width:650px){
+  .dashboard-hero{gap:8px;}
+  .hero-copy{flex:1 1 58%;max-width:58%;}
+  .newyear-art{flex:0 0 38%;width:38%;min-width:0;}
+  .ny-year{font-size:clamp(34px,10vw,43px);}
+}
 
