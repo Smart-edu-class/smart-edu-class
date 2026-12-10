@@ -133,7 +133,7 @@ async function assessmentsPage(c){
    }catch(x){b.disabled=false;toast(errText(x));}
   }));
   if(adminOrTeacher){
-   $("assessmentList").querySelectorAll("[data-view-submissions]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.viewSubmissions,slot=$("submission-detail-"+id);b.disabled=true;try{const rows=await query(sb.from("assessment_submissions").select("id,student_id,answer_text,status,submitted_at,score,feedback").eq("assessment_id",id).order("submitted_at",{ascending:false}));if(!rows.length){slot.innerHTML='<p class="muted">Belum ada siswa yang mengumpulkan.</p>';return;}const st=await query(sb.from("students").select("id,profile_id" ).in("id",rows.map(x=>x.student_id)));const prof=st.length?await query(sb.from("profiles").select("id,full_name").in("id",st.map(x=>x.profile_id))):[];const names=new Map(prof.map(x=>[x.id,x.full_name])),byStudent=new Map(st.map(x=>[x.id,names.get(x.profile_id)||"Siswa"]));slot.innerHTML=rows.map(x=>`<div class="submission-item"><b>${esc(byStudent.get(x.student_id))}</b><p>Kelas: ${esc(classMap.get(xs.find(a=>a.id===id)?.class_id)||"-")}</p><p>Status: ${esc(x.status||"-")}</p><p>Waktu pengumpulan: ${esc(x.submitted_at||"-")}</p><p><b>Jawaban:</b><br>${esc(x.answer_text||"(tidak ada jawaban)")}</p>${x.score!=null?`<p>Nilai: ${esc(x.score)}</p>`:""}</div>`).join("");}catch(x){slot.innerHTML=`<p class="error">${esc(errText(x))}</p>`;}finally{b.disabled=false;}}));
+   $("assessmentList").querySelectorAll("[data-view-submissions]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.viewSubmissions,slot=$("submission-detail-"+id);b.disabled=true;try{const rows=await query(sb.from("assessment_submissions").select("id,student_id,answer_text,status,submitted_at,score,feedback").eq("assessment_id",id).order("submitted_at",{ascending:false}));if(!rows.length){slot.innerHTML='<p class="muted">Belum ada siswa yang mengumpulkan.</p>';return;}const st=await query(sb.from("students").select("id,profile_id" ).in("id",rows.map(x=>x.student_id)));const prof=st.length?await query(sb.from("profiles").select("id,full_name").in("id",st.map(x=>x.profile_id))):[];const names=new Map(prof.map(x=>[x.id,x.full_name])),byStudent=new Map(st.map(x=>[x.id,names.get(x.profile_id)||"Siswa"]));slot.innerHTML=rows.map(x=>`<div class="submission-item"><b>${esc(byStudent.get(x.student_id))}</b><p>Kelas: ${esc(classMap.get(xs.find(a=>a.id===id)?.class_id)||"-")}</p><p>Status: ${esc(x.status||"-")}</p><p>Waktu pengumpulan: ${esc(x.submitted_at||"-")}</p><p><b>Jawaban:</b> ${esc(x.answer_text||"(tidak ada jawaban)")}</p>${x.score!=null?`<p>Nilai: ${esc(x.score)}</p>`:""}</div>`).join("");}catch(x){slot.innerHTML=`<p class="error">${esc(errText(x))}</p>`;}finally{b.disabled=false;}}));
    $("assessmentList").querySelectorAll("[data-del-assessment]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Hapus tugas/ujian ini? Data pengumpulan terkait mungkin ikut terpengaruh sesuai aturan database."))return;b.disabled=true;try{const r=await sb.from("assessments").delete().eq("id",b.dataset.delAssessment);if(r.error)throw r.error;toast("Tugas/ujian dihapus");await assessmentList();}catch(x){b.disabled=false;toast(errText(x));}}));
   }
  }
@@ -233,6 +233,17 @@ async function dashboardPage(c){
   ann=an;
   cards=[["Total Kelas",cl.length,"Kelas terdaftar","🏫","stat-blue"],["Total Siswa",st.length,"Data siswa","👥","stat-green"],["Total Guru",ts.length,"Pengajar terdaftar","👩‍🏫","stat-purple"],["Pengumuman",an.length,"Pengumuman terbaru","📢","stat-cyan"]];
   recent=an.map(x=>({title:x.title,sub:"Pengumuman",date:x.published_at,icon:"📢",tone:"pink"}));
+ }
+ // Perbaikan: dashboard guru dan siswa juga mengambil pengumuman sesuai target role.
+ if(me.role!=="admin"){
+  ann=await safe(
+   sb.from("announcements")
+    .select("title,content,published_at,status")
+    .eq("status","published")
+    .in("target_role",["all",me.role])
+    .order("published_at",{ascending:false})
+    .limit(3)
+  );
  }
  const who=esc((me.full_name||me.email||"Teman").split(" ")[0]);
  const heroTitle=me.role==="siswa"?`Selamat Datang, ${who}!`:me.role==="guru"?`Selamat Mengajar, ${who}!`:`Selamat Datang, ${who}!`;
