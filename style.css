@@ -145,3 +145,67 @@
     opacity: .65;
   }
 }
+/* =====================================
+   SMART EDU CLASS - DASHBOARD CARD INTRO
+   Animasi visual saja
+===================================== */
+
+@keyframes card-intro {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Kartu statistik */
+.stats-grid .stat-card {
+  animation: card-intro .65s ease both;
+}
+
+.stats-grid .stat-card:nth-child(1) {
+  animation-delay: .10s;
+}
+
+.stats-grid .stat-card:nth-child(2) {
+  animation-delay: .20s;
+}
+
+.stats-grid .stat-card:nth-child(3) {
+  animation-delay: .30s;
+}
+
+.stats-grid .stat-card:nth-child(4) {
+  animation-delay: .40s;
+}
+
+/* Panel dashboard */
+.dashboard-panel {
+  animation: card-intro .7s ease both;
+  animation-delay: .45s;
+}
+
+/* Banner pencapaian */
+.achievement-banner {
+  animation: card-intro .7s ease both;
+  animation-delay: .55s;
+}
+
+/* Pengumuman */
+.announcement-row {
+  animation: card-intro .6s ease both;
+  animation-delay: .6s;
+}
+
+/* Kurangi gerakan jika diminta perangkat */
+@media (prefers-reduced-motion: reduce) {
+  .stats-grid .stat-card,
+  .dashboard-panel,
+  .achievement-banner,
+  .announcement-row {
+    animation: none;
+  }
+}
