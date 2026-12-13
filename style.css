@@ -10,3 +10,138 @@
 .empty{text-align:center;padding:38px 20px}.empty-icon{width:45px;height:45px;border-radius:15px;background:#eaf3ff;color:var(--blue);display:grid;place-items:center;font-size:23px;margin:0 auto 12px}.empty h3{margin:0 0 6px}.empty p{font-size:13px;color:var(--muted);margin:0 auto;max-width:440px;line-height:1.6}.form-panel{padding:22px;margin-bottom:20px}.section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.section-heading h2{font-size:19px;margin:0}.section-heading p{font-size:12px;margin:5px 0}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.form-grid label{margin-top:13px}.form-actions{display:flex;align-items:end;padding-top:13px}.wide{grid-column:1/-1}.secondary{border:0;border-radius:10px;padding:10px 14px;background:#e8f2ff;color:#0754d8;font-weight:800}table{color:#233763}th{color:#48628f;background:#f5f8ff}a{color:#0754d8}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:#102b69;color:white;padding:12px 18px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:10}.toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:760px){.topbar{height:66px;padding:0 13px;gap:10px}.icon-btn{display:block}.top-search{width:auto;flex:1;height:42px;padding:0 12px}.top-search input{font-size:12px}.top-actions{gap:8px}.notification-dot{width:35px;height:35px;font-size:18px}.top-user{padding:3px}.top-user-copy{display:none}.top-avatar{width:34px;height:34px}.logout-btn{padding:8px;font-size:11px}.layout{display:block;min-height:calc(100vh - 66px)}.sidebar{position:fixed;z-index:9;top:66px;bottom:0;left:0;width:250px;transform:translateX(-105%);transition:.22s;box-shadow:10px 0 30px #0b2b661c}.sidebar.open{transform:translateX(0)}.content{padding:17px 14px 35px}.dashboard-hero{min-height:205px;padding:22px 20px;border-radius:20px}.hero-copy{max-width:68%}.hero-copy h2{font-size:25px}.hero-copy p{font-size:12px}.hero-art{width:43%;opacity:.95}.student-figure{transform:scale(.78);transform-origin:bottom right;right:22%}.school-building{transform:scale(.8);transform-origin:bottom right;right:-4%}.stats-grid{gap:11px}.stat-card{padding:13px;min-height:112px;gap:9px;border-radius:17px}.stat-symbol{width:43px;height:43px;font-size:23px;border-radius:13px}.stat-info span{font-size:11px}.stat-info strong{font-size:25px}.stat-info small{font-size:9px}.stat-arrow{width:27px;height:27px;font-size:14px}.dashboard-panel{padding:16px;border-radius:19px}.dash-panel-head h2{font-size:17px}.panel-link{font-size:10px}.activity-icon,.announcement-icon{width:43px;height:43px;font-size:19px}.activity-copy strong,.announcement-row strong{font-size:12px}.activity-copy small,.announcement-row small{font-size:10px}.activity-state{font-size:9px;padding:7px 9px}.achievement-banner{padding:14px 17px;min-height:95px;gap:12px}.trophy-art{font-size:43px}.achievement-banner strong{font-size:19px}.achievement-banner p{font-size:11px}.banner-star{font-size:28px}.form-grid{grid-template-columns:1fr}.wide{grid-column:auto}}
 @media(max-width:390px){.top-search{gap:5px}.top-search span{font-size:20px}.top-search input{font-size:11px}.stats-grid{gap:8px}.stat-card{padding:10px;gap:7px}.stat-symbol{width:37px;height:37px;font-size:20px}.stat-info strong{font-size:22px}.stat-arrow{width:23px;height:23px}.hero-copy{max-width:72%}.hero-art{width:39%}.student-figure{right:10%;transform:scale(.68);transform-origin:bottom right}.activity-state{display:none}}
+/* =====================================
+   SMART EDU CLASS - NEW YEAR THEME
+   Visual only: dashboard hero
+===================================== */
+
+.dashboard-hero {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 80% 15%, rgba(72, 93, 190, .45), transparent 35%),
+    radial-gradient(ellipse at 15% 90%, rgba(24, 104, 190, .35), transparent 40%),
+    linear-gradient(120deg, #071735, #102b59 55%, #17234c);
+  box-shadow: 0 12px 32px rgba(5, 20, 55, .2);
+}
+
+.dashboard-hero .hero-copy {
+  z-index: 3;
+}
+
+.dashboard-hero .hero-kicker {
+  color: #ffd879;
+}
+
+.dashboard-hero .hero-copy h2,
+.dashboard-hero .hero-copy p {
+  color: #fff;
+}
+
+/* Matikan ilustrasi sekolah lama yang dekoratif */
+.dashboard-hero .hero-art {
+  display: none;
+}
+
+/* Kembang api pertama */
+.dashboard-hero::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 190px;
+  height: 190px;
+  right: 12%;
+  top: 4%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff 0 2px, transparent 3px),
+    repeating-conic-gradient(
+      from 0deg,
+      transparent 0deg 10deg,
+      rgba(255, 211, 112, .95) 11deg 12deg,
+      transparent 13deg 22.5deg
+    );
+  -webkit-mask-image: radial-gradient(circle, transparent 0 8%, #000 12% 75%, transparent 78%);
+  mask-image: radial-gradient(circle, transparent 0 8%, #000 12% 75%, transparent 78%);
+  animation: newyear-firework 4s ease-in-out infinite;
+}
+
+/* Kembang api kedua dan cahaya bintang */
+.dashboard-hero::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 145px;
+  height: 145px;
+  right: 42%;
+  top: 42%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff 0 2px, transparent 3px),
+    repeating-conic-gradient(
+      from 12deg,
+      transparent 0deg 10deg,
+      rgba(90, 210, 255, .95) 11deg 12deg,
+      transparent 13deg 22.5deg
+    );
+  -webkit-mask-image: radial-gradient(circle, transparent 0 8%, #000 12% 75%, transparent 78%);
+  mask-image: radial-gradient(circle, transparent 0 8%, #000 12% 75%, transparent 78%);
+  animation: newyear-firework 5s ease-in-out 1.5s infinite;
+}
+
+@keyframes newyear-firework {
+  0%, 100% {
+    transform: scale(.35) rotate(0deg);
+    opacity: .15;
+  }
+  45% {
+    transform: scale(1) rotate(35deg);
+    opacity: .95;
+  }
+  75% {
+    transform: scale(.85) rotate(65deg);
+    opacity: .55;
+  }
+}
+
+/* Bintang kecil berkelip */
+@keyframes newyear-twinkle {
+  0%, 100% { opacity: .25; }
+  50% { opacity: .9; }
+}
+
+.dashboard-hero {
+  background-image:
+    radial-gradient(circle at 12% 20%, #ffffff 0 1px, transparent 2px),
+    radial-gradient(circle at 35% 75%, #ffe9a8 0 1px, transparent 2px),
+    radial-gradient(circle at 72% 25%, #ffffff 0 1px, transparent 2px),
+    radial-gradient(circle at 90% 70%, #9ceaff 0 1px, transparent 2px),
+    radial-gradient(ellipse at 80% 15%, rgba(72, 93, 190, .45), transparent 35%),
+    radial-gradient(ellipse at 15% 90%, rgba(24, 104, 190, .35), transparent 40%),
+    linear-gradient(120deg, #071735, #102b59 55%, #17234c);
+  background-size: 100% 100%;
+}
+
+@media (max-width: 760px) {
+  .dashboard-hero::before {
+    width: 125px;
+    height: 125px;
+    right: 3%;
+    top: 5%;
+  }
+
+  .dashboard-hero::after {
+    width: 100px;
+    height: 100px;
+    right: 35%;
+    top: 48%;
+  }
+}
+
+/* Hormati pengaturan pengurangan animasi */
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-hero::before,
+  .dashboard-hero::after {
+    animation: none;
+    opacity: .65;
+  }
+}
