@@ -231,3 +231,104 @@
 @media (max-width: 520px) {
   .ramadan-music-btn { padding: 7px 9px; font-size: 11px; }
 }
+
+
+/* Ramadan Golden Sunset — ilustrasi dashboard */
+.dashboard-hero {
+  min-height: 258px;
+  background: linear-gradient(112deg,#ffe0c9 0%,#f7b6ad 43%,#d98da8 74%,#716b9e 100%);
+  box-shadow: 0 12px 30px rgba(117,76,105,.16);
+}
+.dashboard-hero .hero-kicker { color:#87536b; }
+.dashboard-hero .hero-copy h2 { color:#653d5c; }
+.dashboard-hero .hero-copy p { color:#754e68; }
+.dashboard-hero .hero-art {
+  width:52%;
+  background:linear-gradient(180deg,rgba(255,214,185,.12),rgba(91,69,112,.08));
+  overflow:hidden;
+}
+.ramadan-scene .sunset-sun {
+  position:absolute; width:118px; height:118px; border-radius:50%;
+  right:27%; bottom:34px;
+  background:radial-gradient(circle at 40% 35%,#fff1b5,#ffc879 68%,#f6a46f);
+  box-shadow:0 0 42px rgba(255,205,130,.48);
+}
+.ramadan-scene .sunset-moon {
+  position:absolute; right:13%; top:35px; color:#fff3d2;
+  font-size:49px; line-height:1; transform:rotate(-18deg);
+  text-shadow:0 0 18px rgba(255,240,207,.6);
+}
+.ramadan-lantern {
+  position:absolute; top:0; z-index:4; transform-origin:50% 0;
+  animation: lantern-sway 3.8s ease-in-out infinite;
+}
+.ramadan-lantern::before {
+  content:""; display:block; width:2px; height:32px;
+  margin:0 auto; background:rgba(104,65,91,.7);
+}
+.ramadan-lantern span {
+  display:block; font-size:34px; line-height:1;
+  filter:drop-shadow(0 4px 9px rgba(255,191,105,.55));
+}
+.lantern-one { left:12%; animation-delay:-.7s; }
+.lantern-two { left:48%; top:-8px; animation-duration:4.5s; }
+.lantern-three { right:9%; top:7px; animation-delay:-1.6s; animation-duration:4.1s; }
+@keyframes lantern-sway {
+  0%,100% { transform:rotate(-8deg); }
+  50% { transform:rotate(8deg); }
+}
+.ramadan-mosque {
+  position:absolute; right:3%; bottom:0; width:78%; height:105px;
+}
+.mosque-body {
+  position:absolute; bottom:0; left:18%; width:64%; height:66px;
+  background:linear-gradient(90deg,#66516f,#55476c);
+  border-radius:42% 42% 0 0 / 35% 35% 0 0;
+}
+.mosque-dome {
+  position:absolute; bottom:49px; left:34%; width:32%; height:56px;
+  border-radius:55% 55% 0 0; background:#66516f;
+}
+.mosque-dome::before {
+  content:""; position:absolute; width:2px; height:18px;
+  background:#66516f; left:50%; top:-15px;
+}
+.mosque-dome::after {
+  content:"☾"; position:absolute; top:-30px; left:calc(50% - 9px);
+  color:#fff0c6; font-size:22px;
+}
+.mosque-minaret {
+  position:absolute; bottom:0; width:16px; height:91px;
+  background:#59486e; border-radius:8px 8px 0 0;
+}
+.mosque-minaret::before {
+  content:""; position:absolute; top:-15px; left:-5px;
+  width:26px; height:20px; background:#59486e;
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+.minaret-left { left:12%; }
+.minaret-right { right:12%; height:78px; }
+.sunset-horizon {
+  position:absolute; bottom:-30px; left:-5%; width:115%; height:85px;
+  background:linear-gradient(180deg,#a96f86,#695b7d);
+  border-radius:50% 50% 0 0 / 25% 25% 0 0;
+}
+.sunset-star { position:absolute; color:#fff2cf; z-index:2; }
+.star-a { top:64px; left:31%; font-size:17px; }
+.star-b { top:105px; right:12%; font-size:21px; }
+.star-c { top:24px; left:66%; font-size:13px; }
+.ramadan-scene .sunset-sun,.ramadan-scene .sunset-moon,
+.ramadan-scene .ramadan-lantern,.ramadan-scene .ramadan-mosque,
+.ramadan-scene .sunset-horizon,.ramadan-scene .sunset-star { pointer-events:none; }
+@media(max-width:760px) {
+  .dashboard-hero { min-height:218px; }
+  .dashboard-hero .hero-copy { max-width:66%; }
+  .dashboard-hero .hero-art { width:48%; }
+  .ramadan-scene .sunset-sun { width:84px; height:84px; right:24%; bottom:30px; }
+  .ramadan-lantern span { font-size:26px; }
+  .ramadan-lantern::before { height:24px; }
+  .ramadan-mosque { width:95%; right:-8%; transform:scale(.88); transform-origin:bottom right; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ramadan-lantern { animation:none; }
+}
