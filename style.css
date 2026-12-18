@@ -209,3 +209,25 @@
     animation: none;
   }
 }
+
+
+/* Tombol backsound SMART EDU CLASS */
+.ramadan-music-btn {
+  border: 1px solid rgba(7, 84, 216, .22);
+  background: #eef5ff;
+  color: #0754d8;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ramadan-music-btn[aria-pressed="true"] {
+  background: #0754d8;
+  color: #fff;
+}
+@media (max-width: 520px) {
+  .ramadan-music-btn { padding: 7px 9px; font-size: 11px; }
+}
