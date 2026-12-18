@@ -332,3 +332,28 @@
 @media(prefers-reduced-motion:reduce) {
   .ramadan-lantern { animation:none; }
 }
+
+
+/* Perbaikan tampilan Ramadan: tampilkan ilustrasi dan hilangkan kembang api lama */
+.dashboard-hero .hero-art {
+  display: block !important;
+}
+.dashboard-hero::before,
+.dashboard-hero::after {
+  content: none !important;
+  animation: none !important;
+}
+.dashboard-hero .ramadan-scene {
+  display: block !important;
+}
+.dashboard-hero .ramadan-lantern {
+  display: block !important;
+  z-index: 5;
+}
+.dashboard-hero .ramadan-mosque {
+  display: block !important;
+  z-index: 3;
+}
+.dashboard-hero .sunset-horizon {
+  z-index: 2;
+}
