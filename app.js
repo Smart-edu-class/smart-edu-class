@@ -41,10 +41,25 @@ function nav(){
 async function listSubjects(target){
  const xs=await subjects();target.innerHTML='<h3 style="margin:22px 0 10px;font-size:15px">Daftar mata pelajaran</h3>'+table(["Mata pelajaran","Deskripsi"],xs.map(x=>`<tr>${td(x.subject_name)}${td(x.description)}</tr>`));
 }
+async function classRoster(classIds){
+ if(!classIds.length)return new Map();
+ const es=await query(sb.from("enrollments").select("class_id,student_id").in("class_id",classIds).eq("status","active"));
+ const studentIds=[...new Set(es.map(x=>x.student_id))];
+ if(!studentIds.length)return new Map();
+ const st=await query(sb.from("students").select("id,profile_id,grade_level").in("id",studentIds));
+ const profileIds=[...new Set(st.map(x=>x.profile_id).filter(Boolean))];
+ const ps=profileIds.length?await query(sb.from("profiles").select("id,full_name").in("id",profileIds)):[];
+ const names=new Map(ps.map(x=>[x.id,x.full_name||"Siswa"]));
+ const studentMap=new Map(st.map(x=>[x.id,{name:names.get(x.profile_id)||"Siswa",grade:x.grade_level}]));
+ const roster=new Map();
+ for(const e of es){const s=studentMap.get(e.student_id);if(!s)continue;if(!roster.has(e.class_id))roster.set(e.class_id,[]);roster.get(e.class_id).push(s);}
+ return roster;
+}
 async function listClasses(target){
  const cs=await query(sb.from("classes").select("id,class_name,education_level,grade_level,subject_id,status,price").order("class_name"));
  const ss=await subjects(),sm=new Map(ss.map(x=>[x.id,x.subject_name]));
- target.innerHTML='<h3 style="margin:22px 0 10px;font-size:15px">Daftar kelas</h3>'+table(["Kelas","Jenjang","Mapel","Biaya","Status"],cs.map(x=>`<tr>${td(x.class_name)}${td(`${x.education_level} ${x.grade_level||""}`)}${td(sm.get(x.subject_id))}${td("Rp "+Number(x.price||0).toLocaleString("id-ID"))}${td(x.status)}</tr>`));
+ const roster=await classRoster(cs.map(x=>x.id));
+ target.innerHTML='<h3 style="margin:22px 0 10px;font-size:15px">Daftar kelas dan siswa</h3>'+table(["Kelas","Jenjang","Mapel","Jumlah siswa","Daftar siswa","Biaya","Status"],cs.map(x=>{const students=roster.get(x.id)||[];return `<tr>${td(x.class_name)}${td(`${x.education_level} ${x.grade_level||""}`)}${td(sm.get(x.subject_id))}${td(students.length)}${td(students.length?students.map(s=>s.name+(s.grade?" (Kelas "+s.grade+")":"")).join(", "):"Belum ada siswa aktif")}${td("Rp "+Number(x.price||0).toLocaleString("id-ID"))}${td(x.status)}</tr>`;}));
 }
 async function accountsPage(c){
  c.innerHTML=panel("Buat akun baru","Akun Guru dan Siswa dibuat melalui aplikasi.",formShell("accountForm",formField("Nama lengkap","full_name")+formField("Email","email","email")+formField("Kata sandi sementara","password","password",true,'minlength="8"')+selectField("Peran","role",[{id:"guru",label:"Guru"},{id:"siswa",label:"Siswa"}])));
@@ -264,7 +279,7 @@ async function render(){
   else if(page==="accounts"&&me.role==="admin")await accountsPage(c);
   else if(page==="subjects"&&me.role==="admin")await subjectsPage(c);
   else if(page==="classes"&&me.role==="admin")await classesPage(c);
-  else if(page==="myclasses"||page==="classes"){const cs=await classChoices();c.innerHTML=table(["Nama kelas","Jenjang","Tingkat"],cs.map(x=>`<tr>${td(x.class_name)}${td(x.education_level)}${td(x.grade_level)}</tr>`));}
+  else if(page==="myclasses"||page==="classes"){const cs=await classChoices(),roster=await classRoster(cs.map(x=>x.id));c.innerHTML=table(["Nama kelas","Jenjang","Tingkat","Jumlah siswa","Daftar siswa"],cs.map(x=>{const students=roster.get(x.id)||[];return `<tr>${td(x.class_name)}${td(x.education_level)}${td(x.grade_level)}${td(students.length)}${td(students.length?students.map(s=>s.name+(s.grade?" (Kelas "+s.grade+")":"")).join(", "):"Belum ada siswa aktif")}</tr>`;}));}
   else if(page==="schedule")await schedulePage(c);
   else if(page==="attendance")await attendancePage(c);
   else if(page==="materials")await materialsPage(c);
