@@ -357,3 +357,78 @@
 .dashboard-hero .sunset-horizon {
   z-index: 2;
 }
+
+
+/* Lentera Fanous Ramadan — bentuk geometris rangka emas dan kaca hangat */
+.ramadan-scene .ramadan-lantern {
+  width:34px;
+  height:83px;
+  transform-origin:50% 0;
+  animation:fanous-sway 4.2s ease-in-out infinite;
+}
+.ramadan-scene .ramadan-lantern::before {
+  height:29px;
+  width:2px;
+  background:linear-gradient(#8b6338,#e4b65e);
+}
+.ramadan-scene .fanous-crown {
+  position:absolute;
+  left:9px;
+  top:27px;
+  width:16px;
+  height:11px;
+  display:block;
+  background:linear-gradient(90deg,#a96b24,#f8d77d 48%,#9b6124);
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+  filter:drop-shadow(0 1px 2px rgba(65,37,30,.25));
+}
+.ramadan-scene .fanous-glass {
+  position:absolute;
+  left:2px;
+  top:36px;
+  width:30px;
+  height:37px;
+  display:block;
+  box-sizing:border-box;
+  border:3px solid #d9a94f;
+  border-radius:7px 7px 12px 12px;
+  clip-path:polygon(18% 0,82% 0,100% 22%,84% 100%,16% 100%,0 22%);
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(255,247,193,.98),transparent 45%),
+    linear-gradient(90deg,#b65d3f 0%,#f5c46e 26%,#f8e1a0 50%,#e79a58 75%,#a94f3e 100%);
+  box-shadow:inset 0 0 8px rgba(255,245,185,.8),0 0 13px rgba(255,192,102,.55);
+}
+.ramadan-scene .fanous-glass::before {
+  content:"✦";
+  position:absolute;
+  inset:5px 0 auto;
+  color:#fff4c2;
+  font-size:13px;
+  text-align:center;
+  text-shadow:0 0 5px #fff0a8;
+}
+.ramadan-scene .fanous-base {
+  position:absolute;
+  left:7px;
+  top:70px;
+  width:20px;
+  height:6px;
+  display:block;
+  background:linear-gradient(#f6d77e,#9d6429);
+  border-radius:2px 2px 5px 5px;
+  box-shadow:0 2px 3px rgba(62,37,29,.25);
+}
+.ramadan-scene .lantern-one { left:12%; top:0; }
+.ramadan-scene .lantern-two { left:49%; top:-8px; animation-duration:4.8s; animation-delay:-1.2s; }
+.ramadan-scene .lantern-three { right:9%; top:5px; animation-duration:4.4s; animation-delay:-2s; }
+@keyframes fanous-sway {
+  0%,100% { transform:rotate(-6deg); }
+  50% { transform:rotate(6deg); }
+}
+@media(max-width:760px) {
+  .ramadan-scene .ramadan-lantern { transform:scale(.82); transform-origin:top center; }
+  .ramadan-scene .fanous-glass { box-shadow:inset 0 0 6px rgba(255,245,185,.8),0 0 9px rgba(255,192,102,.5); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ramadan-scene .ramadan-lantern { animation:none; }
+}
