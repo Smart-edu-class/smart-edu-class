@@ -301,6 +301,23 @@ async function reportPage(c){
  c.innerHTML=table(["Periode","Jenis nilai","Nilai","Catatan"],grades.map(x=>`<tr>${td(pmap.get(x.period_id)||"Belum ditentukan")}${td(x.grade_type)}${td(x.score)}${td(x.feedback)}</tr>`));
 }
 async function profilePage(c){const s=me.role==="siswa"?await studentRow():null;c.innerHTML=panel("Profil saya","Informasi akun yang terdaftar.",`<p><b>Nama:</b> ${esc(me.full_name)}</p><p><b>Email:</b> ${esc(me.email)}</p><p><b>Peran:</b> ${esc(roleName[me.role])}</p>${s?`<p><b>Tingkat:</b> ${esc(s.grade_level||"-")}</p><p><b>Sekolah:</b> ${esc(s.school_name||"-")}</p>`:""}`);}
+async function loadLeaderboard(target,period="daily"){
+ if(!target)return;
+ target.innerHTML='<div class="activity-empty">Memuat peringkat siswa...</div>';
+ try{
+  const r=await sb.rpc("get_smart_edu_leaderboard",{p_period:period});
+  if(r.error)throw r.error;
+  const rows=Array.isArray(r.data)?r.data:[];
+  if(!rows.length){target.innerHTML='<div class="activity-empty">Belum ada nilai pada periode ini. Peringkat akan muncul otomatis setelah nilai dimasukkan.</div>';return;}
+  const medal=["🥇","🥈","🥉"];
+  const top=rows.slice(0,3),rest=rows.slice(3);
+  const podium=top.map(x=>`<article class="leader-podium rank-${Number(x.rank_no)}"><div class="leader-medal">${medal[Number(x.rank_no)-1]||"🏅"}</div><div class="leader-avatar">${esc((x.student_name||"S").trim().charAt(0).toUpperCase())}</div><strong>${esc(x.student_name||"Siswa")}</strong><small>${esc(x.class_label||"Kelas aktif")} · Kelas ${esc(x.grade_level||"-")}</small><b>${Number(x.average_score||0).toFixed(1)}</b><small>Rata-rata nilai</small></article>`).join("");
+  const list=rest.length?`<div class="leaderboard-list">${rest.map(x=>`<div class="leaderboard-row"><b class="leader-rank">${esc(x.rank_no)}</b><div class="leader-avatar small">${esc((x.student_name||"S").trim().charAt(0).toUpperCase())}</div><div class="leader-name"><strong>${esc(x.student_name||"Siswa")}</strong><small>${esc(x.class_label||"Kelas aktif")} · Kelas ${esc(x.grade_level||"-")}</small></div><b class="leader-score">${Number(x.average_score||0).toFixed(1)}</b></div>`).join("")}</div>`:"";
+  target.innerHTML=`<div class="leaderboard-podium">${podium}</div>${list}<p class="leaderboard-note">Peringkat dihitung otomatis dari rata-rata nilai yang tercatat pada periode ini.</p>`;
+ }catch(e){
+  target.innerHTML='<div class="activity-empty">Leaderboard belum dapat dimuat. Periksa pemasangan fungsi database leaderboard.</div>';
+ }
+}
 async function dashboardPage(c){
  const ids=await myClassIds();
  const safe=async(q)=>{try{return await query(q);}catch(_){return[];}};
@@ -350,9 +367,14 @@ async function dashboardPage(c){
  const announcement=ann.length?ann.map(x=>`<div class="announcement-row"><span class="announcement-icon">▦</span><div><strong>${esc(x.title)}</strong><small>${esc(x.content||"")}</small></div></div>`).join(""):`<div class="activity-empty">Belum ada pengumuman terbaru.</div>`;
  c.innerHTML=`<section class="dashboard-hero"><div class="hero-copy"><span class="hero-kicker">RUANG BELAJAR DIGITAL</span><h2>${heroTitle}</h2><p>${heroSub}</p></div><div class="hero-art ramadan-scene" aria-hidden="true"><div class="sunset-sun"></div><div class="sunset-moon">☾</div><div class="ramadan-lantern lantern-one"><span class="fanous-crown"></span><span class="fanous-glass"></span><span class="fanous-base"></span></div><div class="ramadan-lantern lantern-two"><span class="fanous-crown"></span><span class="fanous-glass"></span><span class="fanous-base"></span></div><div class="ramadan-lantern lantern-three"><span class="fanous-crown"></span><span class="fanous-glass"></span><span class="fanous-base"></span></div><div class="ramadan-mosque"><div class="mosque-dome"></div><div class="mosque-minaret minaret-left"></div><div class="mosque-minaret minaret-right"></div><div class="mosque-body"></div></div><div class="sunset-horizon"></div><span class="sunset-star star-a">✦</span><span class="sunset-star star-b">✧</span><span class="sunset-star star-c">✦</span></div></section>
  <section class="stats-grid">${cards.map(x=>`<article class="stat-card ${x[4]}"><div class="stat-symbol">${x[3]}</div><div class="stat-info"><span>${x[0]}</span><strong>${x[1]}</strong><small>${x[2]}</small></div><span class="stat-arrow">➜</span></article>`).join("")}</section>
+ <section class="dashboard-panel leaderboard-panel"><div class="dash-panel-head"><h2><span>🏆</span> Leaderboard SMART EDU CLASS</h2><span class="panel-link">Peringkat otomatis</span></div><div class="leaderboard-tabs"><button type="button" class="leaderboard-tab active" data-leader-period="daily">Harian</button><button type="button" class="leaderboard-tab" data-leader-period="monthly">Bulanan</button></div><div id="leaderboardContent" class="leaderboard-content"><div class="activity-empty">Memuat peringkat siswa...</div></div></section>
  <section class="dashboard-panel activity-panel"><div class="dash-panel-head"><h2><span>◷</span> Aktivitas Terbaru</h2><span class="panel-link">SMART EDU CLASS</span></div>${activity}</section>
  <section class="achievement-banner"><div class="trophy-art">🏆</div><div><strong>${me.role==="siswa"?"Kamu Hebat!":me.role==="guru"?"Guru Inspiratif!":"Terus Berkembang!"}</strong><p>${me.role==="siswa"?"Terus pertahankan semangat belajarmu!":"Terus bangun lingkungan belajar yang menyenangkan!"}</p></div><span class="banner-star">✦</span></section>
  <section class="dashboard-panel announcement-panel"><div class="dash-panel-head"><h2><span>📢</span> Pengumuman</h2><span class="panel-link">Informasi terbaru</span></div>${announcement}</section>`;
+ const leaderboardTarget=$("leaderboardContent");
+ const leaderboardTabs=c.querySelectorAll("[data-leader-period]");
+ leaderboardTabs.forEach(b=>b.addEventListener("click",async()=>{leaderboardTabs.forEach(x=>x.classList.toggle("active",x===b));await loadLeaderboard(leaderboardTarget,b.dataset.leaderPeriod);}));
+ await loadLeaderboard(leaderboardTarget,"daily");
 }
 async function render(){
  nav();document.querySelector(".welcome").classList.toggle("dashboard-hidden",page==="dashboard");$("pageTitle").textContent=labels[page]||"Dashboard";$("welcomeText").textContent=`${page==="dashboard"?"Selamat datang":"Bagian "+(labels[page]||"")} · ${me.full_name||me.email}`;
