@@ -151,7 +151,7 @@ async function attendancePage(c){
    try{
     const data=new FormData(form);
     for(const st of students){const p=st.profile_id;if(!p)continue;const status=data.get("status_"+p),notes=String(data.get("notes_"+p)||"").trim()||null,old=em.get(p);
-     const result=old?await sb.from("attendance_records").update({attendance_status:status,notes:notes,recorded_by:me.id}).eq("session_id",sessionId).eq("profile_id",p):await sb.from("attendance_records").insert({session_id:sessionId,profile_id:p,attendance_status:status,notes:notes,recorded_by:me.id});
+     const result=old?await sb.from("attendance_records").update({attendance_status:status,notes:notes}).eq("session_id",sessionId).eq("profile_id",p):await sb.from("attendance_records").insert({session_id:sessionId,profile_id:p,attendance_status:status,notes:notes,recorded_by:me.id});
      if(result.error)throw result.error;
     }
     msg($("attendanceEntryMsg"),"Absensi berhasil disimpan.","success");await attendanceList();await openAttendance(sessionId);
