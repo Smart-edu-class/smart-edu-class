@@ -88,10 +88,10 @@ async function schedulePage(c){
 async function attendancePage(c){
  const adminOrTeacher=["admin","guru"].includes(me.role),ids=await myClassIds();
  c.innerHTML=(adminOrTeacher?panel("Buat sesi absensi","Buat sesi absensi siswa atau guru untuk kelas yang dipilih.",formShell("sessionForm",selectField("Kelas","class_id",await classChoices())+formField("Tanggal","session_date","date")+selectField("Jenis absensi","attendance_type",[{id:"student",label:"Absensi siswa"},{id:"teacher",label:"Absensi guru"}])+formField("Catatan","notes","text",false))):"")+'<div id="attendanceList"></div><div id="attendanceDetail"></div>';
- if(adminOrTeacher)$("#sessionForm").addEventListener("submit",async e=>{
+ if(adminOrTeacher)$("#sessionForm".replace(/^#/, "")).addEventListener("submit",async e=>{
   e.preventDefault();const form=e.currentTarget,d=new FormData(form);
-  try{const r=await sb.from("attendance_sessions").insert({class_id:val(d,"class_id"),session_date:val(d,"session_date"),attendance_type:val(d,"attendance_type"),created_by:me.id,notes:val(d,"notes")||null});if(r.error)throw r.error;form.reset();msg($("#sessionFormMsg"),"Sesi absensi berhasil dibuat.","success");await attendanceList();}
-  catch(x){msg($("#sessionFormMsg"),errText(x),"error");}
+  try{const r=await sb.from("attendance_sessions").insert({class_id:val(d,"class_id"),session_date:val(d,"session_date"),attendance_type:val(d,"attendance_type"),created_by:me.id,notes:val(d,"notes")||null});if(r.error)throw r.error;form.reset();msg($("#sessionFormMsg".replace(/^#/, "")),"Sesi absensi berhasil dibuat.","success");await attendanceList();}
+  catch(x){msg($("#sessionFormMsg".replace(/^#/, "")),errText(x),"error");}
  });
  async function classNameMap(classIds){
   if(!classIds.length)return new Map();
@@ -99,31 +99,31 @@ async function attendancePage(c){
   return new Map(rows.map(x=>[x.id,x.class_name+" ("+(x.education_level||"")+" "+(x.grade_level||"")+")"]));
  }
  async function attendanceList(){
-  $("#attendanceDetail").innerHTML="";
+  $("#attendanceDetail".replace(/^#/, "")).innerHTML="";
   let sessions=[],records=[];
   if(me.role==="siswa"){
-   const own=await studentRow();if(!own){$("#attendanceList").innerHTML=empty("Data siswa belum tersedia.");return;}
+   const own=await studentRow();if(!own){$("#attendanceList".replace(/^#/, "")).innerHTML=empty("Data siswa belum tersedia.");return;}
    const enrollments=await query(sb.from("enrollments").select("class_id").eq("student_id",own.id).eq("status","active"));
    const classIds=[...new Set(enrollments.map(x=>x.class_id))];
-   if(!classIds.length){$("#attendanceList").innerHTML=empty("Belum ada kelas aktif.");return;}
+   if(!classIds.length){$("#attendanceList".replace(/^#/, "")).innerHTML=empty("Belum ada kelas aktif.");return;}
    sessions=await query(sb.from("attendance_sessions").select("id,class_id,session_date,attendance_type,notes").in("class_id",classIds).order("session_date",{ascending:false}));
    if(sessions.length)records=await query(sb.from("attendance_records").select("session_id,attendance_status,notes,recorded_at").eq("profile_id",me.id).in("session_id",sessions.map(x=>x.id)));
    const rm=new Map(records.map(x=>[x.session_id,x])),cm=await classNameMap(classIds);
-   $("#attendanceList").innerHTML=sessions.length?table(["Tanggal","Kelas","Jenis","Kehadiran","Catatan"],sessions.map(x=>{const a=rm.get(x.id);return "<tr>"+td(x.session_date)+td(cm.get(x.class_id)||"-")+td(x.attendance_type==="student"?"Absensi siswa":"Absensi guru")+td(a?({present:"Hadir",sick:"Sakit",permission:"Izin",absent:"Tidak hadir"}[a.attendance_status]||a.attendance_status):"Belum diisi")+td(a?.notes||x.notes||"-")+"</tr>";})):empty("Belum ada sesi absensi untuk kelas kamu.");
+   $("#attendanceList".replace(/^#/, "")).innerHTML=sessions.length?table(["Tanggal","Kelas","Jenis","Kehadiran","Catatan"],sessions.map(x=>{const a=rm.get(x.id);return "<tr>"+td(x.session_date)+td(cm.get(x.class_id)||"-")+td(x.attendance_type==="student"?"Absensi siswa":"Absensi guru")+td(a?({present:"Hadir",sick:"Sakit",permission:"Izin",absent:"Tidak hadir"}[a.attendance_status]||a.attendance_status):"Belum diisi")+td(a?.notes||x.notes||"-")+"</tr>";})):empty("Belum ada sesi absensi untuk kelas kamu.");
    return;
   }
-  if(!ids.length){$("#attendanceList").innerHTML=empty("Belum ada kelas yang ditugaskan.");return;}
+  if(!ids.length){$("#attendanceList".replace(/^#/, "")).innerHTML=empty("Belum ada kelas yang ditugaskan.");return;}
   sessions=await query(sb.from("attendance_sessions").select("id,class_id,session_date,attendance_type,notes").in("class_id",ids).order("session_date",{ascending:false}));
   const cm=await classNameMap(ids);
   if(sessions.length)records=await query(sb.from("attendance_records").select("session_id,profile_id,attendance_status,notes").in("session_id",sessions.map(x=>x.id)));
   const count=new Map();for(const a of records)count.set(a.session_id,(count.get(a.session_id)||0)+1);
-  $("#attendanceList").innerHTML=sessions.length?table(["Tanggal","Kelas","Jenis","Jumlah tercatat","Aksi"],sessions.map(x=>"<tr>"+td(x.session_date)+td(cm.get(x.class_id)||"-")+td(x.attendance_type==="student"?"Absensi siswa":"Absensi guru")+td(count.get(x.id)||0)+'<td><button type="button" data-open-attendance="'+esc(x.id)+'">'+(x.attendance_type==="student"?"Isi / lihat absensi":"Lihat absensi")+"</button></td></tr>")):empty("Belum ada sesi absensi.");
-  $("#attendanceList").querySelectorAll("[data-open-attendance]").forEach(btn=>btn.addEventListener("click",()=>openAttendance(btn.dataset.openAttendance)));
+  $("#attendanceList".replace(/^#/, "")).innerHTML=sessions.length?table(["Tanggal","Kelas","Jenis","Jumlah tercatat","Aksi"],sessions.map(x=>"<tr>"+td(x.session_date)+td(cm.get(x.class_id)||"-")+td(x.attendance_type==="student"?"Absensi siswa":"Absensi guru")+td(count.get(x.id)||0)+'<td><button type="button" data-open-attendance="'+esc(x.id)+'">'+(x.attendance_type==="student"?"Isi / lihat absensi":"Lihat absensi")+"</button></td></tr>")):empty("Belum ada sesi absensi.");
+  $("#attendanceList".replace(/^#/, "")).querySelectorAll("[data-open-attendance]").forEach(btn=>btn.addEventListener("click",()=>openAttendance(btn.dataset.openAttendance)));
  }
  async function openAttendance(sessionId){
   const found=await query(sb.from("attendance_sessions").select("id,class_id,session_date,attendance_type,notes").eq("id",sessionId));
   const item=found[0];if(!item)return;
-  const detail=$("#attendanceDetail");
+  const detail=$("#attendanceDetail".replace(/^#/, ""));
   if(item.attendance_type==="teacher"){
    const rows=await query(sb.from("attendance_records").select("profile_id,attendance_status,notes").eq("session_id",sessionId));
    const profiles=rows.length?await query(sb.from("profiles").select("id,full_name").in("id",rows.map(x=>x.profile_id))):[];
@@ -145,7 +145,7 @@ async function attendancePage(c){
    return '<tr><td>'+esc(pm.get(p)||"Siswa")+'</td><td><select name="status_'+esc(p)+'"><option value="present" '+(a?.attendance_status==="present"?"selected":"") + '>Hadir</option><option value="sick" '+(a?.attendance_status==="sick"?"selected":"") + '>Sakit</option><option value="permission" '+(a?.attendance_status==="permission"?"selected":"") + '>Izin</option><option value="absent" '+(a?.attendance_status==="absent"?"selected":"") + '>Tidak hadir</option></select></td><td><input name="notes_'+esc(p)+'" value="'+esc(a?.notes||"")+'" placeholder="Opsional"></td></tr>';
   }).join("");
   detail.innerHTML='<section class="panel"><h3>Isi absensi siswa · '+esc(item.session_date)+'</h3><p class="muted">Pilih status untuk setiap siswa aktif, lalu simpan.</p>'+(students.length?'<form id="attendanceEntryForm"><div style="overflow-x:auto"><table><thead><tr><th>Nama siswa</th><th>Status</th><th>Catatan</th></tr></thead><tbody>'+rows+'</tbody></table></div><button type="submit">Simpan absensi</button><p id="attendanceEntryMsg"></p></form>':empty("Belum ada siswa aktif di kelas ini."))+"</section>";
-  const form=$("#attendanceEntryForm");if(!form)return;
+  const form=$("#attendanceEntryForm".replace(/^#/, ""));if(!form)return;
   form.addEventListener("submit",async e=>{
    e.preventDefault();const button=form.querySelector('button[type="submit"]');button.disabled=true;
    try{
@@ -154,8 +154,8 @@ async function attendancePage(c){
      const result=old?await sb.from("attendance_records").update({attendance_status:status,notes:notes,recorded_by:me.id}).eq("session_id",sessionId).eq("profile_id",p):await sb.from("attendance_records").insert({session_id:sessionId,profile_id:p,attendance_status:status,notes:notes,recorded_by:me.id});
      if(result.error)throw result.error;
     }
-    msg($("#attendanceEntryMsg"),"Absensi berhasil disimpan.","success");await attendanceList();await openAttendance(sessionId);
-   }catch(x){msg($("#attendanceEntryMsg"),errText(x),"error");}
+    msg($("#attendanceEntryMsg".replace(/^#/, "")),"Absensi berhasil disimpan.","success");await attendanceList();await openAttendance(sessionId);
+   }catch(x){msg($("#attendanceEntryMsg".replace(/^#/, "")),errText(x),"error");}
    finally{button.disabled=false;}
   });
  }
