@@ -310,9 +310,9 @@ async function loadLeaderboard(target,period="daily"){
   const rows=Array.isArray(r.data)?r.data:[];
   if(!rows.length){target.innerHTML='<div class="activity-empty">Belum ada nilai pada periode ini. Peringkat akan muncul otomatis setelah nilai dimasukkan.</div>';return;}
   const medal=["🥇","🥈","🥉"];
-  const top=rows.slice(0,3),rest=rows.slice(3);
+  const top=rows.slice(0,3),rest=rows.slice(3,8);
   const podium=top.map(x=>`<article class="leader-podium rank-${Number(x.rank_no)}"><div class="leader-medal">${medal[Number(x.rank_no)-1]||"🏅"}</div><div class="leader-avatar">${esc((x.student_name||"S").trim().charAt(0).toUpperCase())}</div><strong>${esc(x.student_name||"Siswa")}</strong><small>${esc(x.class_label||"Kelas aktif")} · Kelas ${esc(x.grade_level||"-")}</small><b>${Number(x.average_score||0).toFixed(1)}</b><small>Rata-rata nilai</small></article>`).join("");
-  const list=rest.length?`<div class="leaderboard-list">${rest.map(x=>`<div class="leaderboard-row"><b class="leader-rank">${esc(x.rank_no)}</b><div class="leader-avatar small">${esc((x.student_name||"S").trim().charAt(0).toUpperCase())}</div><div class="leader-name"><strong>${esc(x.student_name||"Siswa")}</strong><small>${esc(x.class_label||"Kelas aktif")} · Kelas ${esc(x.grade_level||"-")}</small></div><b class="leader-score">${Number(x.average_score||0).toFixed(1)}</b></div>`).join("")}</div>`:"";
+  const list=rest.length?`<div class="leaderboard-continuation">${rest.map(x=>`<article class="leaderboard-next"><b class="leader-rank">${esc(x.rank_no)}</b><div class="leader-avatar small">${esc((x.student_name||"S").trim().charAt(0).toUpperCase())}</div><strong>${esc(x.student_name||"Siswa")}</strong><b class="leader-score">${Number(x.average_score||0).toFixed(1)}</b></article>`).join("")}</div>`:"";
   target.innerHTML=`<div class="leaderboard-podium">${podium}</div>${list}<p class="leaderboard-note">Peringkat dihitung otomatis dari rata-rata nilai yang tercatat pada periode ini.</p>`;
  }catch(e){
   target.innerHTML='<div class="activity-empty">Leaderboard belum dapat dimuat. Periksa pemasangan fungsi database leaderboard.</div>';
