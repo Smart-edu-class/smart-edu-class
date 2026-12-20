@@ -48,7 +48,7 @@ BEGIN
       WHERE s.assessment_id = a.id
         AND s.student_id = e.student_id
     )
-  ON CONFLICT (assessment_id, student_id) DO NOTHING;
+  ;
 
   GET DIAGNOSTICS v_count = ROW_COUNT;
   RETURN v_count;
@@ -58,10 +58,13 @@ $$;
 -- Jalankan otomatis setiap menit memakai pg_cron (tersedia di Supabase).
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 
-DO $$
+DO $
+DECLARE
+  v_job_id bigint;
 BEGIN
-  IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'smart-edu-auto-submit-overdue') THEN
-    PERFORM cron.unschedule('smart-edu-auto-submit-overdue');
+  SELECT jobid INTO v_job_id FROM cron.job WHERE jobname = 'smart-edu-auto-submit-overdue' LIMIT 1;
+  IF v_job_id IS NOT NULL THEN
+    PERFORM cron.unschedule(v_job_id);
   END IF;
 
   PERFORM cron.schedule(
