@@ -302,7 +302,27 @@ async function learningPage(c){
   const st=await studentRow();if(!st){c.innerHTML=empty("Profil siswa belum tersedia");return;}
   const xs=await query(sb.from("learning_reports").select("id,period_name,academic_year,semester,report_data,published_at").eq("student_id",st.id).eq("status","published").order("published_at",{ascending:false}));
   c.innerHTML=xs.length?xs.map(x=>{const d=x.report_data||{},grades=Array.isArray(d.grades)?d.grades:[],attendance=d.attendance||{},progress=Array.isArray(d.progress)?d.progress:[];return '<article class="panel" style="padding:18px;margin:12px 0"><h2>HASIL PEMBELAJARAN SMART EDU CLASS</h2><p>'+esc(x.period_name)+' · '+esc(x.academic_year||"")+' · '+esc(x.semester||"")+'</p><p><b>Nama:</b> '+esc(me.full_name||"Siswa")+'</p><h3>Nilai pembelajaran</h3>'+table(["Jenis","Nilai","Catatan"],grades.map(g=>'<tr>'+td(g.grade_type)+td(g.score)+td(g.feedback)+'</tr>'))+'<h3>Absensi</h3><p>Hadir: '+esc(attendance.present||0)+' · Izin: '+esc(attendance.permission||0)+' · Sakit: '+esc(attendance.sick||0)+' · Tidak hadir: '+esc(attendance.absent||0)+'</p><h3>Perkembangan dan partisipasi</h3>'+table(["Skor","Catatan","Tanggal"],progress.map(p=>'<tr>'+td(p.score)+td(p.notes)+td(p.recorded_at)+'</tr>'))+'<button type="button" data-print-learning="'+esc(x.id)+'">Cetak / Simpan PDF</button></article>';}).join(""):empty("Belum ada hasil pembelajaran yang dipublikasikan","Hasil akan tersedia setelah Admin atau Tutor menerbitkannya.");
-  c.querySelectorAll("[data-print-learning]").forEach(b=>b.addEventListener("click",()=>{const card=b.closest("article");const w=window.open("","_blank");if(!w){toast("Izinkan pop-up untuk mencetak PDF.");return;}w.document.write('<html><head><title>Hasil Pembelajaran SMART EDU CLASS</title><style>body{font:14px Arial;padding:28px;color:#17233d}h2{color:#17345d;border-bottom:3px solid #d946a6;padding-bottom:12px}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border:1px solid #ddd;padding:8px;text-align:left}button{display:none}</style></head><body>'+card.innerHTML+'</body></html>');w.document.close();w.focus();w.print();}));
+  c.querySelectorAll("[data-print-learning]").forEach(b=>b.addEventListener("click",()=>{const card=b.closest("article");const w=window.open("","_blank");if(!w){toast("Izinkan pop-up untuk mencetak PDF.");return;}w.document.write('<html><head><title>Hasil Pembelajaran SMART EDU CLASS</title><style>
+@page{size:A4 portrait;margin:18mm 17mm 20mm}
+*{box-sizing:border-box}
+html{background:#eef2f8}
+body{margin:0 auto;padding:0;color:#24334d;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.55;max-width:176mm}
+body:before{content:"";display:block;height:7px;background:linear-gradient(90deg,#17345d 0 72%,#d64b9d 72% 91%,#d8b45b 91% 100%)}
+h2{margin:0;padding:22px 25px 8px;color:#17345d;font-size:21px;letter-spacing:.5px;line-height:1.25}
+h2:after{content:"";display:block;width:58px;height:3px;margin-top:12px;background:#d64b9d;border-radius:3px}
+body>p{margin:5px 25px;color:#64728a}
+body>p:nth-of-type(2){margin-top:12px;padding:11px 14px;background:#f4f7fb;border-left:3px solid #d6b35b;border-radius:3px;color:#24334d;font-size:12px}
+h3{margin:22px 0 9px;padding:8px 11px;color:#17345d;font-size:13px;background:#f1f5fb;border-left:3px solid #d64b9d;border-radius:2px}
+table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:10px;page-break-inside:avoid}
+th{padding:9px 10px;text-align:left;color:#fff;background:#17345d;font-weight:700}
+td{padding:8px 10px;text-align:left;border-bottom:1px solid #e5eaf1;color:#34445d;vertical-align:top}
+tr:nth-child(even) td{background:#f8fafd}
+body>p:nth-of-type(3){padding:12px 14px;background:#f8fafd;border:1px solid #e5eaf1;border-radius:4px;color:#34445d}
+button{display:none!important}
+body:after{content:"SMART EDU CLASS  •  HASIL PEMBELAJARAN";display:block;margin-top:34px;padding:12px 0;border-top:1px solid #dce3ed;color:#8793a7;font-size:8px;letter-spacing:1px;text-align:center}
+@media screen{body{margin:24px auto;box-shadow:0 5px 25px #17233d18;min-height:260mm}html{padding:20px}}
+@media print{html{background:#fff}body{max-width:none}h3,th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head><body>'+card.innerHTML+'</body></html>');w.document.close();w.focus();w.print();}));
   return;
  }
  const cs=await classChoices();
