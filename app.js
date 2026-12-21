@@ -4,9 +4,9 @@ const cfg=window.SMART_EDU_CONFIG||{},$=id=>document.getElementById(id);
 const ready=cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!String(cfg.SUPABASE_URL).includes("TEMPEL_")&&!String(cfg.SUPABASE_ANON_KEY).includes("TEMPEL_");
 let sb=null,me=null,page="dashboard";
 const menus={
- admin:[["dashboard","Dashboard"],["accounts","Manajemen Akun"],["classes","Kelas"],["subjects","Mata Pelajaran"],["schedule","Jadwal"],["attendance","Absensi"],["grades","Nilai & Raport"],["payments","Pembayaran"],["membership","Membership"],["announcements","Pengumuman"]],
- guru:[["dashboard","Dashboard"],["myclasses","Kelas Saya"],["attendance","Absensi"],["assessments","Ujian & Tugas"],["grades","Penilaian"],["materials","Materi"],["progress","Perkembangan"]],
- siswa:[["dashboard","Beranda"],["schedule","Jadwal"],["attendance","Absensi"],["materials","Materi"],["assessments","Ujian & Tryout"],["tasks","Tugas"],["grades","Nilai Harian"],["report","Raport Semester"],["profile","Profil Saya"]]
+ admin:[["dashboard","Dashboard"],["accounts","Manajemen Akun"],["classes","Kelas"],["subjects","Mata Pelajaran"],["schedule","Jadwal"],["attendance","Absensi"],["grades","Nilai & Raport"],["learning","Hasil Pembelajaran"],["payments","Pembayaran"],["membership","Membership"],["announcements","Pengumuman"]],
+ guru:[["dashboard","Dashboard"],["myclasses","Kelas Saya"],["attendance","Absensi"],["assessments","Ujian & Tugas"],["grades","Penilaian"],["materials","Materi"],["progress","Perkembangan"],["learning","Hasil Pembelajaran"]],
+ siswa:[["dashboard","Beranda"],["schedule","Jadwal"],["attendance","Absensi"],["materials","Materi"],["assessments","Ujian & Tryout"],["tasks","Tugas"],["grades","Nilai Harian"],["report","Raport Semester"],["learning","Hasil Pembelajaran"],["profile","Profil Saya"]]
 };
 const labels=Object.fromEntries(Object.values(menus).flat()),roleName={admin:"Administrator",guru:"Guru",siswa:"Siswa"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -34,7 +34,7 @@ async function myClassIds(){
 }
 async function classChoices(){const ids=await myClassIds();if(!ids.length)return[];const cs=await query(sb.from("classes").select("id,class_name,education_level,grade_level").in("id",ids).order("class_name"));return cs.map(c=>({...c,label:`${c.class_name} (${c.education_level} ${c.grade_level||""})`}));}
 function nav(){
- const navIcons={dashboard:"⌂",accounts:"♙",classes:"▦",subjects:"▤",schedule:"▣",attendance:"✓",grades:"▥",payments:"＄",membership:"✦",announcements:"◉",myclasses:"▦",assessments:"✎",materials:"▤",progress:"▥",tasks:"☑",report:"▧",profile:"♙"};
+ const navIcons={dashboard:"⌂",accounts:"♙",classes:"▦",subjects:"▤",schedule:"▣",attendance:"✓",grades:"▥",payments:"＄",membership:"✦",announcements:"◉",myclasses:"▦",assessments:"✎",materials:"▤",progress:"▥",tasks:"☑",report:"▧",learning:"▧",profile:"♙"};
  $("navigation").innerHTML=(menus[me.role]||[]).map(([k,n])=>`<button class="nav-item ${page===k?"active":""}" data-page="${k}"><span>${navIcons[k]||"•"}</span>${esc(n)}</button>`).join("");
  $("navigation").querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{page=b.dataset.page;$("sidebar").classList.remove("open");render();}));
 }
@@ -294,6 +294,44 @@ async function membershipPage(c){
   c.innerHTML=table(["Paket tersedia","Harga","Durasi"],plans.map(x=>`<tr>${td(x.plan_name)}${td("Rp "+Number(x.price).toLocaleString("id-ID"))}${td(x.duration_days+" hari")}</tr>`))+'<h3>Membership saya</h3>'+table(["Paket","Status","Mulai","Berakhir"],mine.map(x=>`<tr>${td(pmap.get(x.plan_id)||"Paket")}${td(x.status)}${td(x.start_date)}${td(x.end_date)}</tr>`));
  }
 }
+
+async function learningPage(c){
+ const manager=["admin","guru"].includes(me.role);
+ const statusName={draft:"Draf",published:"Dipublikasikan"};
+ if(!manager){
+  const st=await studentRow();if(!st){c.innerHTML=empty("Profil siswa belum tersedia");return;}
+  const xs=await query(sb.from("learning_reports").select("id,period_name,academic_year,semester,report_data,published_at").eq("student_id",st.id).eq("status","published").order("published_at",{ascending:false}));
+  c.innerHTML=xs.length?xs.map(x=>{const d=x.report_data||{},grades=Array.isArray(d.grades)?d.grades:[],attendance=d.attendance||{},progress=Array.isArray(d.progress)?d.progress:[];return '<article class="panel" style="padding:18px;margin:12px 0"><h2>HASIL PEMBELAJARAN SMART EDU CLASS</h2><p>'+esc(x.period_name)+' · '+esc(x.academic_year||"")+' · '+esc(x.semester||"")+'</p><p><b>Nama:</b> '+esc(me.full_name||"Siswa")+'</p><h3>Nilai pembelajaran</h3>'+table(["Jenis","Nilai","Catatan"],grades.map(g=>'<tr>'+td(g.grade_type)+td(g.score)+td(g.feedback)+'</tr>'))+'<h3>Absensi</h3><p>Hadir: '+esc(attendance.present||0)+' · Izin: '+esc(attendance.permission||0)+' · Sakit: '+esc(attendance.sick||0)+' · Tidak hadir: '+esc(attendance.absent||0)+'</p><h3>Perkembangan dan partisipasi</h3>'+table(["Skor","Catatan","Tanggal"],progress.map(p=>'<tr>'+td(p.score)+td(p.notes)+td(p.recorded_at)+'</tr>'))+'<button type="button" data-print-learning="'+esc(x.id)+'">Cetak / Simpan PDF</button></article>';}).join(""):empty("Belum ada hasil pembelajaran yang dipublikasikan","Hasil akan tersedia setelah Admin atau Tutor menerbitkannya.");
+  c.querySelectorAll("[data-print-learning]").forEach(b=>b.addEventListener("click",()=>{const card=b.closest("article");const w=window.open("","_blank");if(!w){toast("Izinkan pop-up untuk mencetak PDF.");return;}w.document.write('<html><head><title>Hasil Pembelajaran SMART EDU CLASS</title><style>body{font:14px Arial;padding:28px;color:#17233d}h2{color:#17345d;border-bottom:3px solid #d946a6;padding-bottom:12px}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border:1px solid #ddd;padding:8px;text-align:left}button{display:none}</style></head><body>'+card.innerHTML+'</body></html>');w.document.close();w.focus();w.print();}));
+  return;
+ }
+ const cs=await classChoices();
+ const students=await query(sb.from("students").select("id,profile_id,grade_level"));
+ const ps=students.length?await query(sb.from("profiles").select("id,full_name").in("id",students.map(x=>x.profile_id))):[];
+ const names=new Map(ps.map(x=>[x.id,x.full_name||"Siswa"]));
+ const classMap=new Map(cs.map(x=>[x.id,x.label]));
+ c.innerHTML=panel("Buat Hasil Pembelajaran","Pilih siswa, kelas, dan periode. Sistem mengambil nilai, absensi, serta perkembangan yang sudah tercatat.",formShell("learningForm",selectField("Kelas","class_id",cs)+selectField("Siswa","student_id",students.map(x=>({id:x.id,label:names.get(x.profile_id)||"Siswa"})))+formField("Nama periode","period_name")+formField("Tahun ajaran","academic_year", "text",false)+formField("Semester","semester","text",false)))+'<div id="learningList"></div>';
+ $("learningForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,d=new FormData(form),o=$("learningFormMsg");try{
+  const sid=val(d,"student_id"),cid=val(d,"class_id"),period=val(d,"period_name");
+  if(!sid||!cid||!period)throw Error("Lengkapi kelas, siswa, dan periode.");
+  const grades=await query(sb.from("grades").select("grade_type,score,feedback,created_at").eq("student_id",sid).eq("class_id",cid).order("created_at"));
+  const progress=await query(sb.from("participation_scores").select("score,notes,recorded_at").eq("student_id",sid).eq("class_id",cid).order("recorded_at"));
+  const sessions=await query(sb.from("attendance_sessions").select("id,session_date").eq("class_id",cid).eq("attendance_type","student"));
+  let attendance={present:0,permission:0,sick:0,absent:0};
+  if(sessions.length){const records=await query(sb.from("attendance_records").select("session_id,attendance_status").eq("profile_id",students.find(x=>x.id===sid)?.profile_id).in("session_id",sessions.map(x=>x.id)));for(const a of records)if(Object.hasOwn(attendance,a.attendance_status))attendance[a.attendance_status]++;}
+  const reportData={student_name:names.get(students.find(x=>x.id===sid)?.profile_id)||"Siswa",class_name:classMap.get(cid)||"",grades,progress,attendance,generated_at:new Date().toISOString()};
+  const result=await sb.from("learning_reports").upsert({student_id:sid,class_id:cid,period_name:period,academic_year:val(d,"academic_year")||null,semester:val(d,"semester")||null,report_data:reportData,status:"draft",created_by:me.id,published_by:null,published_at:null},{onConflict:"student_id,class_id,period_name"});
+  if(result.error)throw result.error;form.reset();msg(o,"Draf berhasil dibuat. Periksa lalu publikasikan dari daftar di bawah.","success");await listReports();
+ }catch(x){msg(o,errText(x),"error");}});
+ async function listReports(){
+  const ids=await myClassIds();if(!ids.length){$("learningList").innerHTML=empty("Belum ada kelas yang ditugaskan");return;}
+  const xs=await query(sb.from("learning_reports").select("id,student_id,class_id,period_name,status,published_at,report_data").in("class_id",ids).order("created_at",{ascending:false}));
+  $("learningList").innerHTML=xs.length?table(["Siswa","Kelas","Periode","Status","Aksi"],xs.map(x=>'<tr>'+td(names.get(students.find(s=>s.id===x.student_id)?.profile_id)||"Siswa")+td(classMap.get(x.class_id)||"-")+td(x.period_name)+td(statusName[x.status]||x.status)+'<td><button type="button" data-publish-learning="'+esc(x.id)+'" '+(x.status==="published"?"disabled":"")+'>Publikasikan</button></td></tr>')):empty("Belum ada hasil pembelajaran");
+  $("learningList").querySelectorAll("[data-publish-learning]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Publikasikan hasil pembelajaran ini? Siswa akan dapat melihat dan mencetaknya."))return;b.disabled=true;try{const r=await sb.from("learning_reports").update({status:"published",published_by:me.id,published_at:new Date().toISOString()}).eq("id",b.dataset.publishLearning);if(r.error)throw r.error;toast("Hasil pembelajaran dipublikasikan");await listReports();}catch(x){b.disabled=false;toast(errText(x));}}));
+ }
+ await listReports();
+}
+
 async function reportPage(c){
  const s=await studentRow();if(!s){c.innerHTML=empty("Profil siswa belum tersedia");return;}
  const [grades,periods]=await Promise.all([query(sb.from("grades").select("grade_type,score,feedback,period_id,subject_id").eq("student_id",s.id)),query(sb.from("grade_periods").select("id,name,academic_year,semester").order("academic_year",{ascending:false}))]);
@@ -394,6 +432,7 @@ async function render(){
   else if(page==="announcements")await announcementsPage(c);
   else if(page==="payments"&&me.role==="admin")await paymentsPage(c);
   else if(page==="membership")await membershipPage(c);
+  else if(page==="learning")await learningPage(c);
   else if(page==="report")await reportPage(c);
   else if(page==="profile")await profilePage(c);
   else c.innerHTML=empty("Belum ada data","Data belum tersedia untuk akun ini.");
