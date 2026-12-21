@@ -314,9 +314,9 @@ body>p{margin:5px 25px;color:#64728a}
 body>p:nth-of-type(2){margin-top:12px;padding:11px 14px;background:#f4f7fb;border-left:3px solid #d6b35b;border-radius:3px;color:#24334d;font-size:12px}
 h3{margin:22px 0 9px;padding:8px 11px;color:#17345d;font-size:13px;background:#f1f5fb;border-left:3px solid #d64b9d;border-radius:2px}
 table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:10px;page-break-inside:avoid}
-th{padding:9px 10px;text-align:left;color:#fff;background:#17345d;font-weight:700}
-td{padding:8px 10px;text-align:left;border-bottom:1px solid #e5eaf1;color:#34445d;vertical-align:top}
-tr:nth-child(even) td{background:#f8fafd}
+th{padding:9px 10px!important;text-align:left!important;color:#fff!important;background:#17345d!important;border:0!important;font-weight:700}
+td{padding:8px 10px!important;text-align:left!important;border:0!important;border-bottom:1px solid #e5eaf1!important;color:#34445d!important;vertical-align:top}
+tr:nth-child(even) td{background:#f8fafd!important}
 body>p:nth-of-type(3){padding:12px 14px;background:#f8fafd;border:1px solid #e5eaf1;border-radius:4px;color:#34445d}
 button{display:none!important}
 body:after{content:"SMART EDU CLASS  •  HASIL PEMBELAJARAN";display:block;margin-top:34px;padding:12px 0;border-top:1px solid #dce3ed;color:#8793a7;font-size:8px;letter-spacing:1px;text-align:center}
