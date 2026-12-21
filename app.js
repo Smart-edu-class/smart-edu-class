@@ -296,60 +296,61 @@ async function membershipPage(c){
 }
 
 async function learningPage(c){
- const manager=["admin","guru"].includes(me.role);
- const statusName={draft:"Draf",published:"Dipublikasikan"};
+ const manager=["admin","guru"].includes(me.role),statusName={draft:"Draf",published:"Dipublikasikan"};
+ const subjectRows=(grades,tryouts,subjectList,classSubjectId)=>{
+  const names=new Map(subjectList.map(x=>[x.id,x.subject_name]));
+  const grouped=new Map();
+  const get=id=>{const key=id||classSubjectId||"unspecified";if(!grouped.has(key))grouped.set(key,{subject_id:key,subject_name:names.get(key)||"Mata pelajaran",tasks:[],knowledge:[],tryout:[]});return grouped.get(key);};
+  grades.forEach(g=>{const type=String(g.grade_type||"").toLowerCase(),row=get(g.subject_id);
+   if(["daily","assignment","daily_task","task","homework"].includes(type))row.tasks.push(Number(g.score));
+   else if(["knowledge","exam","midterm","final","quiz","test"].includes(type))row.knowledge.push(Number(g.score));
+   else if(type==="tryout")row.tryout.push(Number(g.score));
+  });
+  tryouts.forEach(t=>get(t.subject_id).tryout.push(Number(t.score)));
+  const avg=a=>a.length?a.reduce((n,v)=>n+v,0)/a.length:null;
+  return [...grouped.values()].filter(x=>x.tasks.length||x.knowledge.length||x.tryout.length).map(x=>{const tugas=avg(x.tasks),pengetahuan=avg(x.knowledge),tryout=avg(x.tryout),parts=[tugas,pengetahuan,tryout].filter(v=>v!==null);return {subject_name:x.subject_name,tugas_harian:tugas,pengetahuan,tryout,rata_rata:parts.length?avg(parts):null};});
+ };
+ const scoreText=v=>v===null||v===undefined?"—":Number(v).toFixed(2);
+ const reportMarkup=(d,period,year,semester,name,className)=>{
+  const rows=Array.isArray(d.subject_rows)?d.subject_rows:[];
+  const att=d.attendance||{};
+  return '<section class="learning-print"><header class="learning-head"><div class="learning-brand">SMART <b>EDU CLASS</b><small>Belajar Lebih Mudah, Raih Masa Depan</small></div><div class="learning-title"><b>HASIL PEMBELAJARAN</b><small>'+esc(period)+' · '+esc(year||"")+' · '+esc(semester||"")+'</small></div></header><div class="learning-identity"><b>Nama Siswa</b><span>'+esc(name||d.student_name||"Siswa")+'</span><b>Kelas</b><span>'+esc(className||d.class_name||"-")+'</span></div><h3>Hasil Pembelajaran per Mata Pelajaran</h3><div class="learning-table-wrap"><table class="learning-score-table"><thead><tr><th>Mata Pelajaran</th><th>Nilai Tugas Harian</th><th>Nilai Pengetahuan</th><th>Nilai Tryout</th><th>Rata-rata</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.subject_name)+'</td><td>'+scoreText(x.tugas_harian)+'</td><td>'+scoreText(x.pengetahuan)+'</td><td>'+scoreText(x.tryout)+'</td><td><b>'+scoreText(x.rata_rata)+'</b></td></tr>').join("")+'</tbody></table></div><section class="learning-lower"><div class="learning-attendance"><h3>Rekap Absensi</h3><div class="learning-attendance-grid"><span><b>'+esc(att.present||0)+'</b>Hadir</span><span><b>'+esc(att.permission||0)+'</b>Izin</span><span><b>'+esc(att.sick||0)+'</b>Sakit</span><span><b>'+esc(att.absent||0)+'</b>Alpa</span></div></div><div class="learning-tutor"><h3>Catatan dari Tutor</h3><p>'+esc(d.tutor_note||"Belum ada catatan dari Tutor.")+'</p></div></section><footer class="learning-footer">SMART EDU CLASS · Bersama Kita Bisa!</footer></section>';
+ };
  if(!manager){
   const st=await studentRow();if(!st){c.innerHTML=empty("Profil siswa belum tersedia");return;}
   const xs=await query(sb.from("learning_reports").select("id,period_name,academic_year,semester,report_data,published_at").eq("student_id",st.id).eq("status","published").order("published_at",{ascending:false}));
-  c.innerHTML=xs.length?xs.map(x=>{const d=x.report_data||{},grades=Array.isArray(d.grades)?d.grades:[],attendance=d.attendance||{},progress=Array.isArray(d.progress)?d.progress:[];return '<article class="panel" style="padding:18px;margin:12px 0"><h2>HASIL PEMBELAJARAN SMART EDU CLASS</h2><p>'+esc(x.period_name)+' · '+esc(x.academic_year||"")+' · '+esc(x.semester||"")+'</p><p><b>Nama:</b> '+esc(me.full_name||"Siswa")+'</p><h3>Nilai pembelajaran</h3>'+table(["Jenis","Nilai","Catatan"],grades.map(g=>'<tr>'+td(g.grade_type)+td(g.score)+td(g.feedback)+'</tr>'))+'<h3>Absensi</h3><p>Hadir: '+esc(attendance.present||0)+' · Izin: '+esc(attendance.permission||0)+' · Sakit: '+esc(attendance.sick||0)+' · Tidak hadir: '+esc(attendance.absent||0)+'</p><h3>Perkembangan dan partisipasi</h3>'+table(["Skor","Catatan","Tanggal"],progress.map(p=>'<tr>'+td(p.score)+td(p.notes)+td(p.recorded_at)+'</tr>'))+'<button type="button" data-print-learning="'+esc(x.id)+'">Cetak / Simpan PDF</button></article>';}).join(""):empty("Belum ada hasil pembelajaran yang dipublikasikan","Hasil akan tersedia setelah Admin atau Tutor menerbitkannya.");
-  c.querySelectorAll("[data-print-learning]").forEach(b=>b.addEventListener("click",()=>{const card=b.closest("article");const w=window.open("","_blank");if(!w){toast("Izinkan pop-up untuk mencetak PDF.");return;}w.document.write('<html><head><title>Hasil Pembelajaran SMART EDU CLASS</title><style>
-@page{size:A4 portrait;margin:18mm 17mm 20mm}
-*{box-sizing:border-box}
-html{background:#eef2f8}
-body{margin:0 auto;padding:0;color:#24334d;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.55;max-width:176mm}
-body:before{content:"";display:block;height:7px;background:linear-gradient(90deg,#17345d 0 72%,#d64b9d 72% 91%,#d8b45b 91% 100%)}
-h2{margin:0;padding:22px 25px 8px;color:#17345d;font-size:21px;letter-spacing:.5px;line-height:1.25}
-h2:after{content:"";display:block;width:58px;height:3px;margin-top:12px;background:#d64b9d;border-radius:3px}
-body>p{margin:5px 25px;color:#64728a}
-body>p:nth-of-type(2){margin-top:12px;padding:11px 14px;background:#f4f7fb;border-left:3px solid #d6b35b;border-radius:3px;color:#24334d;font-size:12px}
-h3{margin:22px 0 9px;padding:8px 11px;color:#17345d;font-size:13px;background:#f1f5fb;border-left:3px solid #d64b9d;border-radius:2px}
-table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:10px;page-break-inside:avoid}
-th{padding:9px 10px!important;text-align:left!important;color:#fff!important;background:#17345d!important;border:0!important;font-weight:700}
-td{padding:8px 10px!important;text-align:left!important;border:0!important;border-bottom:1px solid #e5eaf1!important;color:#34445d!important;vertical-align:top}
-tr:nth-child(even) td{background:#f8fafd!important}
-body>p:nth-of-type(3){padding:12px 14px;background:#f8fafd;border:1px solid #e5eaf1;border-radius:4px;color:#34445d}
-button{display:none!important}
-body:after{content:"SMART EDU CLASS  •  HASIL PEMBELAJARAN";display:block;margin-top:34px;padding:12px 0;border-top:1px solid #dce3ed;color:#8793a7;font-size:8px;letter-spacing:1px;text-align:center}
-@media screen{body{margin:24px auto;box-shadow:0 5px 25px #17233d18;min-height:260mm}html{padding:20px}}
-@media print{html{background:#fff}body{max-width:none}h3,th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-</style></head><body>'+card.innerHTML+'</body></html>');w.document.close();w.focus();w.print();}));
+  c.innerHTML=xs.length?xs.map(x=>{const d=x.report_data||{};return '<article class="panel learning-report-card" style="padding:18px;margin:12px 0">'+reportMarkup(d,x.period_name,x.academic_year,x.semester,me.full_name,d.class_name)+'<button type="button" data-print-learning="'+esc(x.id)+'">Cetak / Simpan PDF</button></article>';}).join(""):empty("Belum ada hasil pembelajaran yang dipublikasikan","Hasil akan tersedia setelah Admin atau Tutor menerbitkannya.");
+  c.querySelectorAll("[data-print-learning]").forEach(b=>b.addEventListener("click",()=>{const card=b.closest("article"),w=window.open("","_blank");if(!w){toast("Izinkan pop-up untuk mencetak PDF.");return;}w.document.write('<html><head><title>Hasil Pembelajaran SMART EDU CLASS</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font:11px Arial;color:#172b4d;margin:0}.learning-head{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #1684df;padding:0 0 14px}.learning-brand{font-size:20px;color:#d41491;font-weight:900}.learning-brand b{color:#17418c}.learning-brand small,.learning-title small{display:block;font-size:9px;color:#687997;margin-top:4px}.learning-title{text-align:right;background:#173d87;color:#fff;padding:12px 16px;border-radius:12px}.learning-title b{font-size:17px}.learning-title small{color:#fff}.learning-identity{display:grid;grid-template-columns:110px 1fr;gap:8px;margin:18px 0;padding:14px;background:#f0f5ff;border-left:4px solid #d41491;border-radius:8px}.learning-print h3{background:#d41491;color:white;padding:9px 12px;border-radius:8px;font-size:13px;margin:14px 0 8px}.learning-table-wrap{overflow:hidden;border:1px solid #d7e1f2;border-radius:10px}.learning-score-table{width:100%;border-collapse:collapse;font-size:10px}.learning-score-table th{background:#173d87;color:#fff;padding:10px 6px}.learning-score-table td{padding:10px 6px;text-align:center;border-bottom:1px solid #dce5f2}.learning-score-table td:first-child{text-align:left;font-weight:bold}.learning-score-table tr:nth-child(even){background:#f3f7ff}.learning-score-table td:last-child{color:#173d87;background:#e5f1ff;font-weight:bold}.learning-lower{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.learning-attendance,.learning-tutor{border:1px solid #d9e4f5;border-radius:10px;padding:10px}.learning-attendance h3,.learning-tutor h3{margin:-10px -10px 12px;border-radius:9px 9px 0 0}.learning-attendance-grid{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}.learning-attendance-grid span{font-size:9px}.learning-attendance-grid b{display:block;color:#17418c;font-size:19px}.learning-tutor p{line-height:1.6;min-height:45px}.learning-footer{margin-top:22px;padding-top:12px;border-top:3px solid #d41491;color:#17418c;font-weight:bold;font-size:12px}@media print{.learning-print h3,.learning-title,.learning-score-table th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>'+card.querySelector(".learning-print").outerHTML+'</body></html>');w.document.close();w.focus();w.print();}));
   return;
  }
- const cs=await classChoices();
- const students=await query(sb.from("students").select("id,profile_id,grade_level"));
- const ps=students.length?await query(sb.from("profiles").select("id,full_name").in("id",students.map(x=>x.profile_id))):[];
- const names=new Map(ps.map(x=>[x.id,x.full_name||"Siswa"]));
- const classMap=new Map(cs.map(x=>[x.id,x.label]));
- c.innerHTML=panel("Buat Hasil Pembelajaran","Pilih siswa, kelas, dan periode. Sistem mengambil nilai, absensi, serta perkembangan yang sudah tercatat.",formShell("learningForm",selectField("Kelas","class_id",cs)+selectField("Siswa","student_id",students.map(x=>({id:x.id,label:names.get(x.profile_id)||"Siswa"})))+formField("Nama periode","period_name")+formField("Tahun ajaran","academic_year", "text",false)+formField("Semester","semester","text",false)))+'<div id="learningList"></div>';
- $("learningForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,d=new FormData(form),o=$("learningFormMsg");try{
-  const sid=val(d,"student_id"),cid=val(d,"class_id"),period=val(d,"period_name");
-  if(!sid||!cid||!period)throw Error("Lengkapi kelas, siswa, dan periode.");
-  const grades=await query(sb.from("grades").select("grade_type,score,feedback,created_at").eq("student_id",sid).eq("class_id",cid).order("created_at"));
-  const progress=await query(sb.from("participation_scores").select("score,notes,recorded_at").eq("student_id",sid).eq("class_id",cid).order("recorded_at"));
+ const cs=await classChoices(),students=await query(sb.from("students").select("id,profile_id,grade_level")),ps=students.length?await query(sb.from("profiles").select("id,full_name").in("id",students.map(x=>x.profile_id))):[],names=new Map(ps.map(x=>[x.id,x.full_name||"Siswa"])),classMap=new Map(cs.map(x=>[x.id,x.label]));
+ c.innerHTML=panel("Buat Hasil Pembelajaran","Pilih kelas dan siswa. Mapel mengikuti data nilai siswa pada kelas tersebut.",formShell("learningForm",selectField("Kelas","class_id",cs)+selectField("Siswa","student_id",[])+formField("Nama periode","period_name")+formField("Tahun ajaran","academic_year","text",false)+formField("Semester","semester","text",false)+'<div class="wide"><label>Catatan dari Tutor</label><textarea name="tutor_note" rows="3" placeholder="Catatan perkembangan belajar siswa"></textarea></div>'))+'<div id="learningList"></div><div id="learningPreview"></div>';
+ const form=$("learningForm"),studentSelect=form.querySelector('[name="student_id"]');
+ async function updateStudentOptions(){const cid=form.querySelector('[name="class_id"]').value;if(!cid){studentSelect.innerHTML='<option value="">Pilih kelas terlebih dahulu</option>';return;}const es=await query(sb.from("enrollments").select("student_id").eq("class_id",cid).eq("status","active"));const ids=[...new Set(es.map(x=>x.student_id))];const list=students.filter(x=>ids.includes(x.id));studentSelect.innerHTML='<option value="">Pilih siswa</option>'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(names.get(x.profile_id)||"Siswa")+'</option>').join("");}
+ form.querySelector('[name="class_id"]').addEventListener("change",updateStudentOptions);
+ form.addEventListener("submit",async e=>{e.preventDefault();const d=new FormData(form),o=$("learningFormMsg");try{
+  const sid=val(d,"student_id"),cid=val(d,"class_id"),period=val(d,"period_name");if(!sid||!cid||!period)throw Error("Lengkapi kelas, siswa, dan periode.");
+  const [grades,subjectList,cl,assessments,progress]=await Promise.all([
+   query(sb.from("grades").select("subject_id,grade_type,score,feedback,created_at").eq("student_id",sid).eq("class_id",cid).order("created_at")),
+   subjects(),query(sb.from("classes").select("subject_id").eq("id",cid).limit(1)),
+   query(sb.from("assessments").select("id,assessment_type,class_id").eq("class_id",cid).eq("assessment_type","tryout")),
+   query(sb.from("participation_scores").select("score,notes,recorded_at").eq("student_id",sid).eq("class_id",cid).order("recorded_at"))
+  ]);
+  const assessmentIds=assessments.map(x=>x.id),submissions=assessmentIds.length?await query(sb.from("assessment_submissions").select("assessment_id,score,submitted_at").eq("student_id",sid).in("assessment_id",assessmentIds).not("score","is",null)):[];
+  const classSubjectId=cl[0]?.subject_id||null,tryouts=submissions.map(x=>({...x,subject_id:classSubjectId})),rows=subjectRows(grades,tryouts,subjectList,classSubjectId);
   const sessions=await query(sb.from("attendance_sessions").select("id,session_date").eq("class_id",cid).eq("attendance_type","student"));
-  let attendance={present:0,permission:0,sick:0,absent:0};
-  if(sessions.length){const records=await query(sb.from("attendance_records").select("session_id,attendance_status").eq("profile_id",students.find(x=>x.id===sid)?.profile_id).in("session_id",sessions.map(x=>x.id)));for(const a of records)if(Object.hasOwn(attendance,a.attendance_status))attendance[a.attendance_status]++;}
-  const reportData={student_name:names.get(students.find(x=>x.id===sid)?.profile_id)||"Siswa",class_name:classMap.get(cid)||"",grades,progress,attendance,generated_at:new Date().toISOString()};
-  const result=await sb.from("learning_reports").upsert({student_id:sid,class_id:cid,period_name:period,academic_year:val(d,"academic_year")||null,semester:val(d,"semester")||null,report_data:reportData,status:"draft",created_by:me.id,published_by:null,published_at:null},{onConflict:"student_id,class_id,period_name"});
-  if(result.error)throw result.error;form.reset();msg(o,"Draf berhasil dibuat. Periksa lalu publikasikan dari daftar di bawah.","success");await listReports();
+  const attendance={present:0,permission:0,sick:0,absent:0},profileId=students.find(x=>x.id===sid)?.profile_id;
+  if(sessions.length&&profileId){const records=await query(sb.from("attendance_records").select("session_id,attendance_status").eq("profile_id",profileId).in("session_id",sessions.map(x=>x.id)));records.forEach(a=>{if(Object.hasOwn(attendance,a.attendance_status))attendance[a.attendance_status]++;});}
+  const data={student_name:names.get(profileId)||"Siswa",class_name:classMap.get(cid)||"",subject_rows:rows,attendance,progress,tutor_note:val(d,"tutor_note")||"",generated_at:new Date().toISOString()};
+  const r=await sb.from("learning_reports").upsert({student_id:sid,class_id:cid,period_name:period,academic_year:val(d,"academic_year")||null,semester:val(d,"semester")||null,report_data:data,status:"draft",created_by:me.id,published_by:null,published_at:null},{onConflict:"student_id,class_id,period_name"});if(r.error)throw r.error;
+  msg(o,rows.length?"Draf tersimpan. Periksa pratinjau sebelum publikasi.":"Draf tersimpan, tetapi belum ada nilai mapel yang dapat ditampilkan.","success");
+  $("learningPreview").innerHTML='<article class="panel" style="padding:16px;margin:14px 0">'+reportMarkup(data,period,val(d,"academic_year"),val(d,"semester"),data.student_name,data.class_name)+'</article>';await listReports();
  }catch(x){msg(o,errText(x),"error");}});
- async function listReports(){
-  const ids=await myClassIds();if(!ids.length){$("learningList").innerHTML=empty("Belum ada kelas yang ditugaskan");return;}
-  const xs=await query(sb.from("learning_reports").select("id,student_id,class_id,period_name,status,published_at,report_data").in("class_id",ids).order("created_at",{ascending:false}));
-  $("learningList").innerHTML=xs.length?table(["Siswa","Kelas","Periode","Status","Aksi"],xs.map(x=>'<tr>'+td(names.get(students.find(s=>s.id===x.student_id)?.profile_id)||"Siswa")+td(classMap.get(x.class_id)||"-")+td(x.period_name)+td(statusName[x.status]||x.status)+'<td><button type="button" data-publish-learning="'+esc(x.id)+'" '+(x.status==="published"?"disabled":"")+'>Publikasikan</button></td></tr>')):empty("Belum ada hasil pembelajaran");
+ async function listReports(){const ids=await myClassIds();if(!ids.length){$("learningList").innerHTML=empty("Belum ada kelas yang ditugaskan");return;}const xs=await query(sb.from("learning_reports").select("id,student_id,class_id,period_name,status,report_data").in("class_id",ids).order("created_at",{ascending:false}));$("learningList").innerHTML=xs.length?table(["Siswa","Kelas","Periode","Status","Aksi"],xs.map(x=>'<tr>'+td(names.get(students.find(s=>s.id===x.student_id)?.profile_id)||"Siswa")+td(classMap.get(x.class_id)||"-")+td(x.period_name)+td(statusName[x.status]||x.status)+'<td><button type="button" data-preview-learning="'+esc(x.id)+'">Pratinjau</button> <button type="button" data-publish-learning="'+esc(x.id)+'" '+(x.status==="published"?"disabled":"")+'>'+ (x.status==="published"?"Sudah terbit":"Publikasikan")+'</button></td></tr>')):empty("Belum ada hasil pembelajaran");
+  $("learningList").querySelectorAll("[data-preview-learning]").forEach(b=>b.addEventListener("click",()=>{const x=xs.find(y=>y.id===b.dataset.previewLearning);if(x){const d=x.report_data||{};$("learningPreview").innerHTML='<article class="panel" style="padding:16px;margin:14px 0">'+reportMarkup(d,x.period_name,"","",d.student_name,d.class_name)+'</article>';}}));
   $("learningList").querySelectorAll("[data-publish-learning]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Publikasikan hasil pembelajaran ini? Siswa akan dapat melihat dan mencetaknya."))return;b.disabled=true;try{const r=await sb.from("learning_reports").update({status:"published",published_by:me.id,published_at:new Date().toISOString()}).eq("id",b.dataset.publishLearning);if(r.error)throw r.error;toast("Hasil pembelajaran dipublikasikan");await listReports();}catch(x){b.disabled=false;toast(errText(x));}}));
  }
- await listReports();
+ await updateStudentOptions();await listReports();
 }
 
 async function reportPage(c){
