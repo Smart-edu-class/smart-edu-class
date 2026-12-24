@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "smart-edu-class-v3";
+const CACHE_NAME = "smart-edu-class-v4";
 const APP_FILES = [
   "./",
   "./index.html",
